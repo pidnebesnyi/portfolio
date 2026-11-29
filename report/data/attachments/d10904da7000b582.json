@@ -1,0 +1,17 @@
+{
+  "status": 409,
+  "elapsed_ms": 46,
+  "headers": {
+    "date": "Sun, 29 Nov 2026 10:52:44 GMT",
+    "server": "uvicorn",
+    "content-length": "120",
+    "content-type": "application/json",
+    "x-request-id": "b0f63d5744e9487c9b03d9b74a1c59e6"
+  },
+  "body": {
+    "code": "invalid_transition",
+    "message": "Cannot refund a payment in status refunded",
+    "from": "refunded",
+    "action": "refund"
+  }
+}

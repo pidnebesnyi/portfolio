@@ -1,0 +1,41 @@
+{
+  "status": 200,
+  "elapsed_ms": 123,
+  "headers": {
+    "vary": "Origin",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked"
+  },
+  "body": {
+    "requests": [
+      {
+        "url": "/charge",
+        "absoluteUrl": "http://provider-mock:8080/charge",
+        "method": "POST",
+        "clientIp": "172.18.0.5",
+        "headers": {
+          "Host": "provider-mock:8080",
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate",
+          "Connection": "keep-alive",
+          "User-Agent": "python-httpx/0.28.1",
+          "Content-Length": "110",
+          "Content-Type": "application/json"
+        },
+        "cookies": {},
+        "browserProxyRequest": false,
+        "loggedDate": 1795949567597,
+        "bodyAsBase64": "eyJhbW91bnQiOjEwMDAsImN1cnJlbmN5IjoiVUFIIiwiY2FyZF90b2tlbiI6InRva19zdWNjZXNzIiwicmVmZXJlbmNlIjoiZWNkMzk4ZDktYzViNy00MjZmLTg4NDktOThmYThkZmZkZWZmIn0=",
+        "body": "{\"amount\":1000,\"currency\":\"UAH\",\"card_token\":\"tok_success\",\"reference\":\"ecd398d9-c5b7-426f-8849-98fa8dffdeff\"}",
+        "protocol": "HTTP/1.1",
+        "scheme": "http",
+        "host": "provider-mock",
+        "port": 8080,
+        "loggedDateString": "2026-11-29T10:52:47.597Z",
+        "queryParams": {},
+        "formParams": {}
+      }
+    ],
+    "requestJournalDisabled": false
+  }
+}
