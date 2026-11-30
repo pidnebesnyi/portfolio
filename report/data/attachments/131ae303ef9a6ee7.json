@@ -1,0 +1,29 @@
+{
+  "status": 422,
+  "elapsed_ms": 17,
+  "headers": {
+    "date": "Mon, 30 Nov 2026 12:07:27 GMT",
+    "server": "uvicorn",
+    "content-length": "174",
+    "content-type": "application/json",
+    "x-request-id": "dcfe74c4ae804222a3be92651d614965"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "currency"
+        ],
+        "msg": "Field required",
+        "input": {
+          "amount": 100,
+          "card_token": "t"
+        }
+      }
+    ]
+  }
+}
