@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "url": "http://app:8000/payments/12f234c2-afc0-4ac3-b265-1802c81f4e82/refunds",
+  "headers": {
+    "host": "app:8000",
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate",
+    "connection": "keep-alive",
+    "user-agent": "python-httpx/0.28.1",
+    "authorization": "***",
+    "content-length": "20",
+    "content-type": "application/json"
+  },
+  "body": {
+    "amount": 100000001
+  }
+}
