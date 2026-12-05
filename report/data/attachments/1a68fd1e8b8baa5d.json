@@ -1,0 +1,148 @@
+{
+  "status": 200,
+  "elapsed_ms": 7,
+  "headers": {
+    "date": "Sat, 05 Dec 2026 11:04:49 GMT",
+    "server": "uvicorn",
+    "content-length": "3410",
+    "content-type": "application/json",
+    "x-request-id": "d5c6a32725fb4ef18ab1d29101b6f1be"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "987eae8a-1bcc-4d4f-82bb-7c38bfcbcc69",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1900,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "refunded",
+        "failure_reason": null,
+        "refunded_amount": 1900,
+        "created_at": "2026-12-05T11:04:49.320095Z",
+        "updated_at": "2026-12-05T11:04:49.453022Z"
+      },
+      {
+        "id": "11c8cd59-b8ad-4f04-abca-a575fd046f65",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1800,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "partially_refunded",
+        "failure_reason": null,
+        "refunded_amount": 450,
+        "created_at": "2026-12-05T11:04:49.110271Z",
+        "updated_at": "2026-12-05T11:04:49.266160Z"
+      },
+      {
+        "id": "b424c2ea-258a-4c5a-aed4-afdf442f8848",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1700,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "partially_refunded",
+        "failure_reason": null,
+        "refunded_amount": 425,
+        "created_at": "2026-12-05T11:04:48.927511Z",
+        "updated_at": "2026-12-05T11:04:49.065034Z"
+      },
+      {
+        "id": "dee7da70-b9c6-4475-9b73-40fd01c05aac",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1600,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "captured",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.739581Z",
+        "updated_at": "2026-12-05T11:04:48.867329Z"
+      },
+      {
+        "id": "21f799c6-c57a-43d5-8508-8f951f2b0237",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1500,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "captured",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.602499Z",
+        "updated_at": "2026-12-05T11:04:48.696521Z"
+      },
+      {
+        "id": "37adb8f3-7ba4-4568-bcf7-be1d9b63a8d4",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1400,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "captured",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.490069Z",
+        "updated_at": "2026-12-05T11:04:48.561316Z"
+      },
+      {
+        "id": "3356e40c-b6ce-4a42-acce-08bfa66bf54c",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1300,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "voided",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.384619Z",
+        "updated_at": "2026-12-05T11:04:48.458705Z"
+      },
+      {
+        "id": "02ced785-55b9-459e-a1b7-55aa7bee8097",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1200,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "authorized",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.291039Z",
+        "updated_at": "2026-12-05T11:04:48.347442Z"
+      },
+      {
+        "id": "efc4567d-dcff-42e9-bae5-0b4ffbad9af5",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1100,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "created",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.245522Z",
+        "updated_at": "2026-12-05T11:04:48.245526Z"
+      },
+      {
+        "id": "b12aca09-965b-4a6b-959d-85a3b47179e9",
+        "merchant_id": "66aeb9ac-d995-415b-9921-3179b89ae422",
+        "amount": 1000,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "created",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:48.186796Z",
+        "updated_at": "2026-12-05T11:04:48.186800Z"
+      }
+    ],
+    "total": 10,
+    "limit": 100,
+    "offset": 0
+  }
+}

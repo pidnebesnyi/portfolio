@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "elapsed_ms": 7,
+  "headers": {
+    "date": "Sat, 05 Dec 2026 11:04:41 GMT",
+    "server": "uvicorn",
+    "content-length": "372",
+    "content-type": "application/json",
+    "x-request-id": "4606c329acc944b79ebad357f99db0ea"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "9c449d74-b2c3-40fa-bfd4-ecd685178665",
+        "merchant_id": "4ffb4854-9eeb-425f-989e-83812ba8c836",
+        "amount": 1050,
+        "currency": "USD",
+        "description": "order 42",
+        "card_token": "tok_success",
+        "status": "created",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-05T11:04:41.628588Z",
+        "updated_at": "2026-12-05T11:04:41.628593Z"
+      }
+    ],
+    "total": 1,
+    "limit": 20,
+    "offset": 0
+  }
+}
