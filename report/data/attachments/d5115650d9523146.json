@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "elapsed_ms": 20,
+  "headers": {
+    "date": "Mon, 07 Dec 2026 11:58:18 GMT",
+    "server": "uvicorn",
+    "content-length": "92",
+    "content-type": "application/json",
+    "x-request-id": "ed3f035295f64f12940158c24ffd4a9b"
+  },
+  "body": {
+    "code": "idempotency_key_reused",
+    "message": "Idempotency-Key was used with a different body"
+  }
+}

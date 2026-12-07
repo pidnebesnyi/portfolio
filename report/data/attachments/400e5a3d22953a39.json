@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "elapsed_ms": 12,
+  "headers": {
+    "date": "Mon, 07 Dec 2026 11:58:24 GMT",
+    "server": "uvicorn",
+    "content-length": "375",
+    "content-type": "application/json",
+    "x-request-id": "d696a2eb45d0490fac3a2821a935f47f"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "f55c9303-11d5-417c-889c-36c1102ca2dd",
+        "merchant_id": "b0908ffc-a052-4a15-9f17-ddeb749fa2bc",
+        "amount": 700,
+        "currency": "UAH",
+        "description": "double click",
+        "card_token": "tok_success",
+        "status": "created",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-07T11:58:24.930971Z",
+        "updated_at": "2026-12-07T11:58:24.930974Z"
+      }
+    ],
+    "total": 1,
+    "limit": 20,
+    "offset": 0
+  }
+}
