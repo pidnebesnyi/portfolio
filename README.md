@@ -82,14 +82,14 @@ needs zero secrets.
 | `tests/api` | REST behaviour: payments, refunds, idempotency, transitions, access; input limits, token edge cases and requests sent in parallel (row locks, idempotency races) | 160 (13 smoke) | PR (`api` job); nightly |
 | `tests/contract` | The published OpenAPI document compared with the pinned one in `tests/contract/openapi.json` | 1 (smoke) | PR (`api` job); nightly |
 | `tests/integration` | Payment flow against the WireMock provider stub: decline, error, timeout, two parallel authorizations | 9 (2 smoke) | PR (`api` job); nightly |
-| `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows in one DeepDiff call | 7 | PR (`api` job); nightly |
+| `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows field by field | 7 | PR (`api` job); nightly |
 | `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
 | `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |
-| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, and the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks | 187 | PR (`api` job); nightly |
+| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, and the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks | 188 | PR (`api` job); nightly |
 
-About 459 tests in total (187 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
+About 460 tests in total (188 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
 `postman/` (20 requests, 59 assertions; PR `api` job) and the Locust profile in `load/`.
 
 ## Pipeline
@@ -176,7 +176,7 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
   matrix is in [`docs/test-strategy.md`](docs/test-strategy.md#traceability).
 - Markers are enforced: every test has exactly one of `smoke` or `regression`, a known
   requirement, and `--strict-markers` fails on typos. Retries happen only through `@pytest.mark.flaky` with a reason.
-- One database test compares the API's whole payment list for a merchant (every page) with the same rows read by SQL. Both sides are normalized explicitly into one plain shape (ids, integer amounts, UTC timestamps, enums, NULL versus empty; one small function per rule in `tests/utils/payment_compare.py`, unit-tested without a database) and compared with a single DeepDiff call. A failure attaches DeepDiff's readable diff to Allure and uses it as the assertion message.
+- One database test compares the API's whole payment list for a merchant (every page) with the same rows read by SQL. Both sides are normalized explicitly into one plain shape (ids, integer amounts, UTC timestamps, enums, NULL versus empty; one small function per rule in `tests/utils/payment_compare.py`, unit-tested without a database), then compared with plain Python: the totals, payments found on one side only or listed twice, and every column of every payment (`compare_payments`). Each difference is one readable line naming the payment, the field and both values; a failure attaches the list to Allure and uses it as the assertion message.
 - Browser tests read like the API ones in the report: every page-object action (open, log in, refund, filter) and every `expect(...)` check is an Allure step named after its locator and expectation (`tests/utils/ui_steps.py`), so a UI test no longer shows only the API calls that built its data. Step titles leave typed secrets out.
 - In the report a test reads as Arrange / Act / Assert: factories, the requests and page actions a test makes itself, and its checks are steps with those prefixes (`tests/utils/aaa.py`); ten reference tests mark the three phases explicitly.
 - Every browser test also watches the HTTP responses its page receives: a broken image, script or

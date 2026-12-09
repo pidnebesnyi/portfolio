@@ -6,7 +6,7 @@ import allure
 import pytest
 
 from tests.clients.payments_api import PaymentsApi
-from tests.db.checks import assert_no_diff
+from tests.db.checks import assert_same
 from tests.factories.merchant_factory import MerchantAccount
 from tests.factories.payment_factory import PaymentFactory
 from tests.models.payments import PaymentStatus
@@ -14,7 +14,7 @@ from tests.utils.allure_links import area, requirement
 from tests.utils.db import Database
 from tests.utils.payment_compare import (
     PAYMENT_COLUMNS,
-    diff_payments,
+    compare_payments,
     normalize_api,
     normalize_db,
 )
@@ -61,4 +61,4 @@ def test_api_payment_list_equals_the_database_rows(
         (merchant.id,),
     )
 
-    assert_no_diff(diff_payments(normalize_api(items, total), normalize_db(rows)))
+    assert_same(compare_payments(normalize_api(items, total), normalize_db(rows)))
