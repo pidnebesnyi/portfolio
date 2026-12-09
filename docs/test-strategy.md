@@ -39,7 +39,7 @@ built from an API, a database, a UI, a message broker and an external dependency
 
 | Level | Tests | Runs |
 |-------|------:|------|
-| Unit (site builder, Allure labels and UI step names, Arrange/Act/Assert labels, OpenAPI checker and coverage matrix, requirement trace, page health, font, soft style, polling, API ↔ DB and environment helpers) | 188 | every run |
+| Unit (site builder, Allure labels and UI step names, Arrange/Act/Assert labels, OpenAPI checker and coverage matrix, requirement trace, page health, font, soft style, polling, API ↔ DB and environment helpers, the agent's hooks) | 242 | every run |
 | API, `tests/api` | 160 | every PR |
 | OpenAPI contract, `tests/contract` | 1 | every PR |
 | Integration with the WireMock provider stub | 9 | every PR |
@@ -51,14 +51,14 @@ built from an API, a database, a UI, a message broker and an external dependency
 | Postman collection (Newman), `postman/` | 20 requests, 59 assertions | every PR |
 | Load | 1 profile, 4 weighted tasks | weekly |
 
-460 tests in the suite (numbers from the latest local run, the live number is on the landing page).
+514 tests in the suite (numbers from the latest local run, the live number is on the landing page).
 The shape is a pyramid on purpose: leaving out the unit tests, which check the suite's own code,
 about 60 % of the tests are API checks and about a quarter need a browser.
 The application has almost no logic outside the API, so a real unit level does not exist there.
-The 188 unit tests cover the plain code around the suite: the landing-page builder, the Allure
+The 242 unit tests cover the plain code around the suite: the landing-page builder, the Allure
 suite labels, the requirement trace, the OpenAPI checker (made to fail on purpose for each kind of
 violation) and its coverage matrix, and the helpers behind the page health, font, soft style,
-polling, API ↔ DB and environment checks.
+polling, API ↔ DB and environment checks, and the hooks that guard the AI agent (`.claude/hooks`).
 25 tests are tagged `smoke`: the critical path, intended to finish in under a minute on a pull request.
 
 The Gherkin scenarios in `tests/bdd` are a reading layer, not new coverage. They restate five
