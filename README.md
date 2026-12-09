@@ -87,9 +87,9 @@ needs zero secrets.
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
 | `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |
-| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, and the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks | 188 | PR (`api` job); nightly |
+| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks, and the agent's hooks | 242 | PR (`api` job); nightly |
 
-About 460 tests in total (188 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
+About 514 tests in total (242 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
 `postman/` (20 requests, 59 assertions; PR `api` job) and the Locust profile in `load/`.
 
 ## Pipeline
@@ -192,6 +192,38 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - A failed test keeps evidence in Allure: last request and response, last SQL, and for UI tests a
   screenshot, trace and video. Credentials are masked.
 - UI tests get their data from the API and verify only what the UI shows.
+
+## How this was built
+
+I decide what gets built and review it; an AI agent (Claude Code) writes most of the code. That is
+also how I work on test automation day to day, so the repository shows the method as well as the
+result.
+
+1. A change starts as a requirement issue with acceptance criteria and the risk it covers.
+2. The agent writes a staged plan to [`docs/plans/`](docs/plans/) (skill `plan-from-issue`) and
+   stops. I review the plan before any code: a wrong approach costs minutes there and hours in a
+   diff.
+3. The agent implements stage by stage, with lint after every write and the affected tests after
+   every stage.
+4. A read-only reviewer agent checks the branch against this repository's checklist
+   (`pre-pr-review`); CI gates the pull request; I review it and merge.
+
+The guardrails are in the repository, so they can be read and run:
+
+| What | Where | Effect |
+|---|---|---|
+| Rules for the agent | [`CLAUDE.md`](CLAUDE.md) | Role, the rules of this codebase, definition of done |
+| Command guard | `.claude/hooks/guard_commands.py` | Refuses force-push, pushes to `main`, hard resets, `DROP` / `TRUNCATE`, `DELETE` or `UPDATE` without `WHERE`, printing secrets |
+| Plan gate | `.claude/hooks/require_plan.py` | No edit under `app/` or `tests/` on `main`, or before the branch has its plan |
+| Lint feedback | `.claude/hooks/lint_after_write.py` | ruff findings on the file just written go straight back to the agent |
+| Skills | `.claude/skills/` | Plan from an issue, pre-PR review, failure triage |
+| Reviewer | `.claude/agents/reviewer.md` | Reviews the diff; has no edit tools |
+
+The hooks are plain Python with unit tests (`tests/unit/test_agent_hooks.py`), so CI checks them
+like any other helper. The `.claude/` setup was added in December 2026 as a public version,
+written from scratch for this repository, of the setup I use at work; the history before it is
+dense for the same reason: most commits landed on 20 and 21 October 2026, as the agent worked
+through reviewed plans one pull request at a time.
 
 ## Read next
 
