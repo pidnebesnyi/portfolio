@@ -8,7 +8,7 @@ import pytest
 
 from tests.models.payments import PaymentStatus
 from tests.utils.payment_compare import (
-    diff_payments,
+    compare_payments,
     norm_amount,
     norm_enum,
     norm_id,
@@ -123,9 +123,9 @@ def test_required_text_collapses_null_missing_and_empty() -> None:
     assert normalize_api([without_key], 1) == normalize_api([api_item(description=None)], 1)
 
 
-@allure.title("The same payment in API and database notation gives an empty diff")
-def test_same_payment_in_both_notations_has_no_diff() -> None:
-    assert not diff_payments(normalize_api([api_item()], 1), normalize_db([db_row()]))
+@allure.title("The same payment in API and database notation has no differences")
+def test_same_payment_in_both_notations_has_no_differences() -> None:
+    assert compare_payments(normalize_api([api_item()], 1), normalize_db([db_row()])) == []
 
 
 @allure.title("The order of the payments does not matter")
@@ -134,41 +134,55 @@ def test_order_is_ignored() -> None:
     api = [api_item(), api_item(id=other_id, amount=500)]
     rows = [db_row(id=UUID(other_id), amount=500), db_row()]
 
-    assert not diff_payments(normalize_api(api, 2), normalize_db(rows))
+    assert compare_payments(normalize_api(api, 2), normalize_db(rows)) == []
 
 
-@allure.title("A different amount shows up in the diff, naming the field")
-def test_changed_amount_shows_in_the_diff() -> None:
-    diff = diff_payments(normalize_api([api_item(amount=1051)], 1), normalize_db([db_row()]))
+@allure.title("A different amount is one line naming the payment, the field and both values")
+def test_changed_amount_is_reported_with_both_values() -> None:
+    differences = compare_payments(
+        normalize_api([api_item(amount=1051)], 1), normalize_db([db_row()])
+    )
 
-    assert diff
-    assert "amount" in diff.pretty()
-    assert "1051" in diff.pretty()
-
-
-@allure.title("A different status shows up in the diff")
-def test_changed_status_shows_in_the_diff() -> None:
-    diff = diff_payments(normalize_api([api_item(status="refunded")], 1), normalize_db([db_row()]))
-
-    assert "status" in diff.pretty()
+    assert differences == [f"payment {ID} amount: database 1050, API 1051"]
 
 
-@allure.title("A timestamp one microsecond apart shows up in the diff")
-def test_timestamp_off_by_a_microsecond_shows_in_the_diff() -> None:
+@allure.title("A different status is reported")
+def test_changed_status_is_reported() -> None:
+    differences = compare_payments(
+        normalize_api([api_item(status="refunded")], 1), normalize_db([db_row()])
+    )
+
+    assert differences == [f"payment {ID} status: database 'captured', API 'refunded'"]
+
+
+@allure.title("A timestamp one microsecond apart is reported")
+def test_timestamp_off_by_a_microsecond_is_reported() -> None:
     api = api_item(created_at="2026-03-01T10:00:00.123457Z")
 
-    assert diff_payments(normalize_api([api], 1), normalize_db([db_row()]))
+    differences = compare_payments(normalize_api([api], 1), normalize_db([db_row()]))
+
+    assert len(differences) == 1
+    assert differences[0].startswith(f"payment {ID} created_at:")
 
 
-@allure.title("A payment missing on either side and a wrong total show up in the diff")
-def test_missing_payment_and_wrong_total_show_in_the_diff() -> None:
+@allure.title("A payment missing on either side and a wrong total are reported")
+def test_missing_payment_and_wrong_total_are_reported() -> None:
     other_id = "9c8b7a6f-5e4d-4c3b-8a29-1f0e9d8c7b6a"
-    api_only = diff_payments(normalize_api([api_item()], 1), normalize_db([]))
-    db_only = diff_payments(
+    api_only = compare_payments(normalize_api([api_item()], 1), normalize_db([]))
+    db_only = compare_payments(
         normalize_api([], 0), normalize_db([db_row(), db_row(id=UUID(other_id))])
     )
-    total_only = diff_payments(normalize_api([api_item()], 5), normalize_db([db_row()]))
+    total_only = compare_payments(normalize_api([api_item()], 5), normalize_db([db_row()]))
 
-    assert api_only
-    assert db_only
-    assert "total" in total_only.pretty()
+    assert f"payment {ID}: listed by the API, missing from the database" in api_only
+    assert f"payment {other_id}: in the database, missing from the API" in db_only
+    assert total_only == ["total: database 1, API 5"]
+
+
+@allure.title("A payment the API lists twice is reported")
+def test_payment_listed_twice_is_reported() -> None:
+    differences = compare_payments(
+        normalize_api([api_item(), api_item()], 2), normalize_db([db_row()])
+    )
+
+    assert f"payment {ID}: API has it 2 times" in differences
