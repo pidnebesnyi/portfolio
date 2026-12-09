@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-import subprocess
 from pathlib import Path
 from types import ModuleType
 
@@ -145,10 +144,11 @@ def test_unknown_branch_fails_open() -> None:
     assert plan.decide("tests/api/test_refunds.py", None, plan_exists=False) is None
 
 
-@allure.title("The plan gate reads the real branch and plan of a repository")
-def test_plan_gate_answers_from_the_working_tree(tmp_path: Path) -> None:
-    for args in (["init", "-q", "-b", "fix/x"], ["config", "user.email", "t@example.com"]):
-        subprocess.run(["git", "-C", str(tmp_path), *args], check=True)  # noqa: S603, S607
+@allure.title("The plan gate looks for the branch's plan file in the working tree")
+def test_plan_gate_answers_from_the_working_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(plan, "current_branch", lambda root: "fix/x")  # no git in the test image
     call = {"tool_input": {"file_path": str(tmp_path / "tests" / "test_x.py")}}
 
     refused = plan.answer(call, tmp_path)

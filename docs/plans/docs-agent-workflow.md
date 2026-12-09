@@ -24,8 +24,10 @@ so it can be read and run.
 2. **Hooks**: `guard_commands.py` (PreToolUse, Bash: destructive git, SQL and file commands,
    printing secrets), `require_plan.py` (PreToolUse, edits: no code change under `app/` or
    `tests/` on `main` or without this branch's plan), `lint_after_write.py` (PostToolUse: ruff
-   and pytest collection on the written file, findings fed back to the agent).
-   Each exposes a pure decision function. Check: `tests/unit/test_agent_hooks.py`.
+   on the written file, findings fed back to the agent; test collection needs the compose
+   stack, so it runs in the pre-PR review instead).
+   Each exposes a pure decision function. Check: `tests/unit/test_agent_hooks.py` (the tests
+   image copies `.claude/hooks` so the tests can load them).
 3. **Settings**: `.claude/settings.json` wires the three hooks and denies reading `.env`;
    `.gitignore` keeps only local files out (`settings.local.json`, logs).
 4. **Skills and agent**: `plan-from-issue` (with the plan template), `pre-pr-review`,
@@ -43,7 +45,7 @@ so it can be read and run.
 - A hook that blocks too much stops normal work: every block names the rule and the way out
   (ask the engineer), and `require_plan.py` lets edits through if git cannot be read.
 - Hooks run on the engineer's machine: they only read stdin and the working tree, and the lint
-  hook runs only ruff and pytest on the file just written.
+  hook runs only ruff on the file just written.
 
 ## Done when
 
