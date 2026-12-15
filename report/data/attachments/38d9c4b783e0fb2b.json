@@ -1,0 +1,17 @@
+{
+  "status": 409,
+  "elapsed_ms": 63,
+  "headers": {
+    "date": "Tue, 15 Dec 2026 22:01:15 GMT",
+    "server": "uvicorn",
+    "content-length": "130",
+    "content-type": "application/json",
+    "x-request-id": "c8c32f1efe5a4d4cbb095a5029729ac3"
+  },
+  "body": {
+    "code": "invalid_transition",
+    "message": "Cannot authorize a payment in status authorized",
+    "from": "authorized",
+    "action": "authorize"
+  }
+}

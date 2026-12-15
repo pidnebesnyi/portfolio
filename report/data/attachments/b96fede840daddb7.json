@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "elapsed_ms": 19,
+  "headers": {
+    "date": "Tue, 15 Dec 2026 22:01:20 GMT",
+    "server": "uvicorn",
+    "content-length": "332",
+    "content-type": "application/json",
+    "x-request-id": "e979c8812d5e4477838619247f98f9e1"
+  },
+  "body": {
+    "id": "80aa0daa-8efc-47b5-92b2-bb3ed8dce710",
+    "merchant_id": "43e0e261-f0b3-41c0-93b3-c8c920063636",
+    "amount": 900,
+    "currency": "UAH",
+    "description": "test payment",
+    "card_token": "tok_success",
+    "status": "captured",
+    "failure_reason": null,
+    "refunded_amount": 0,
+    "created_at": "2026-12-15T22:01:20.834395Z",
+    "updated_at": "2026-12-15T22:01:20.900127Z"
+  }
+}
