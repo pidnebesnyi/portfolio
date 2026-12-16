@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "elapsed_ms": 50,
+  "headers": {
+    "date": "Wed, 16 Dec 2026 13:41:53 GMT",
+    "server": "uvicorn",
+    "content-length": "341",
+    "content-type": "application/json",
+    "x-request-id": "848ce9602a3d416b966fa46c0af37421"
+  },
+  "body": {
+    "id": "c2495700-ade0-4a31-9dea-2137603c8064",
+    "merchant_id": "8df3b094-e024-48fc-8607-e4a2081656ad",
+    "amount": 1250,
+    "currency": "USD",
+    "description": "test payment",
+    "card_token": "tok_error",
+    "status": "failed",
+    "failure_reason": "provider_error",
+    "refunded_amount": 0,
+    "created_at": "2026-12-16T13:41:54.248279Z",
+    "updated_at": "2026-12-16T13:41:54.307972Z"
+  }
+}
