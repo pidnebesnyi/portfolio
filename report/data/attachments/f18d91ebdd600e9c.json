@@ -1,0 +1,16 @@
+{
+  "status": 422,
+  "elapsed_ms": 41,
+  "headers": {
+    "date": "Thu, 17 Dec 2026 08:46:38 GMT",
+    "server": "uvicorn",
+    "content-length": "102",
+    "content-type": "application/json",
+    "x-request-id": "ee87cc19576941b2bb9f887ec83a3eb4"
+  },
+  "body": {
+    "code": "refund_exceeds_amount",
+    "message": "Refund of 300 exceeds the refundable 100",
+    "refundable": 100
+  }
+}
