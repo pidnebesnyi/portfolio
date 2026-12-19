@@ -1,0 +1,21 @@
+{
+  "method": "POST",
+  "url": "http://app:8000/payments",
+  "headers": {
+    "host": "app:8000",
+    "accept": "*/*",
+    "accept-encoding": "gzip, deflate",
+    "connection": "keep-alive",
+    "user-agent": "python-httpx/0.28.1",
+    "idempotency-key": "2f8396c3-012b-4d05-b7f1-d6c286a1505e",
+    "authorization": "***",
+    "content-length": "68",
+    "content-type": "application/json"
+  },
+  "body": {
+    "amount": 100,
+    "currency": "uah",
+    "description": "d",
+    "card_token": "tok"
+  }
+}
