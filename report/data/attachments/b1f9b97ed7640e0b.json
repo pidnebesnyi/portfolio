@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "elapsed_ms": 10,
+  "headers": {
+    "date": "Mon, 21 Dec 2026 09:29:08 GMT",
+    "server": "uvicorn",
+    "content-length": "82",
+    "content-type": "application/json",
+    "x-request-id": "994668d19faf4d53bab5d3f2f71db4ac"
+  },
+  "body": {
+    "code": "idempotency_key_required",
+    "message": "Idempotency-Key header is required"
+  }
+}
