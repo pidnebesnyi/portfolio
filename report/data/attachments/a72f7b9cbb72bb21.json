@@ -1,0 +1,44 @@
+{
+  "status": 200,
+  "elapsed_ms": 5,
+  "headers": {
+    "date": "Wed, 23 Dec 2026 09:00:49 GMT",
+    "server": "uvicorn",
+    "content-length": "710",
+    "content-type": "application/json",
+    "x-request-id": "d061e15ecbaf43e196da851ffdf7cfca"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "24207a03-891e-4850-b894-31e5a5750f75",
+        "merchant_id": "5d7164de-5948-44fc-b1e7-12761bc9d388",
+        "amount": 1100,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "created",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-23T09:00:49.370552Z",
+        "updated_at": "2026-12-23T09:00:49.370554Z"
+      },
+      {
+        "id": "8ead8727-feb1-48b6-abd7-5c6577be6ba7",
+        "merchant_id": "5d7164de-5948-44fc-b1e7-12761bc9d388",
+        "amount": 1000,
+        "currency": "UAH",
+        "description": "test payment",
+        "card_token": "tok_success",
+        "status": "created",
+        "failure_reason": null,
+        "refunded_amount": 0,
+        "created_at": "2026-12-23T09:00:49.345580Z",
+        "updated_at": "2026-12-23T09:00:49.345583Z"
+      }
+    ],
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+  }
+}
