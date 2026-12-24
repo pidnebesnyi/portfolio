@@ -25,6 +25,7 @@ back, and say only what the pipeline and the tests really do.
 - `index.html` has canonical, Open Graph and Twitter card tags with absolute URLs.
 - No horizontal overflow at 320, 375, 768 and 1280 px; the last run date stays on one line.
 - The coverage page has `<main>` and a link to the landing page.
+- On a phone, an API path wraps only after a slash, never inside a word.
 - The wording of four claims matches the tests.
 
 ## Stages

@@ -129,7 +129,8 @@ a { color: #0969da; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid #d0d7de;
   vertical-align: top; }
-code { font-size: .9em; overflow-wrap: anywhere; }
+/* break-word, unlike anywhere, keeps the column as wide as the longest path segment. */
+code { font-size: .9em; overflow-wrap: break-word; }
 .hit, .miss, .bad { display: inline-block; margin: .1rem .25rem .1rem 0; padding: 0 .45rem;
   border-radius: 4px; font-variant-numeric: tabular-nums; }
 .hit { background: #dafbe1; color: #116329; }
@@ -142,7 +143,18 @@ code { font-size: .9em; overflow-wrap: anywhere; }
   .hit { background: #12341d; color: #7ee787; }
   .miss { background: #3b1219; color: #ffa198; }
 }
+@media (max-width: 30rem) {
+  body { padding: 0 .5rem; }
+  th, td { padding: .35rem .25rem; }
+  code { font-size: .8em; }
+}
 """
+
+
+def _wrappable(path: str) -> str:
+    """The path as HTML that may wrap after a slash, the leading one excepted."""
+    lead = "/" if path.startswith("/") else ""
+    return lead + "/<wbr>".join(html.escape(part) for part in path[len(lead) :].split("/"))
 
 
 def render_html(matrix: dict[str, Any]) -> str:
@@ -158,7 +170,7 @@ def render_html(matrix: dict[str, Any]) -> str:
         )
         rows.append(
             f"<tr><td><b>{html.escape(op['method'])}</b></td>"
-            f"<td><code>{html.escape(op['path'])}</code></td><td>{cells}</td></tr>"
+            f"<td><code>{_wrappable(op['path'])}</code></td><td>{cells}</td></tr>"
         )
     extra = ""
     if matrix["undeclared"]:
