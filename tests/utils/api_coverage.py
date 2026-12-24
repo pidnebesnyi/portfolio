@@ -23,6 +23,8 @@ from tests.utils.openapi import declared_key
 HTTP_METHODS = ("get", "put", "post", "delete", "patch", "head", "options", "trace")
 JSON_NAME = "api-coverage.json"
 HTML_NAME = "api-coverage.html"
+# Absolute, because the same page is also attached inside the Allure results.
+HOME_URL = "https://pidnebesnyi.github.io/portfolio/"
 
 _observed: Counter[tuple[str, str, int]] = Counter()
 _declared: dict[tuple[str, str], list[str]] = {}
@@ -123,17 +125,19 @@ _STYLE = """
 body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem;
   color: #1b1f24; background: #fff; }
 h1 { font-size: 1.4rem; }
+a { color: #0969da; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid #d0d7de;
   vertical-align: top; }
-code { font-size: .9em; }
+code { font-size: .9em; overflow-wrap: anywhere; }
 .hit, .miss, .bad { display: inline-block; margin: .1rem .25rem .1rem 0; padding: 0 .45rem;
   border-radius: 4px; font-variant-numeric: tabular-nums; }
 .hit { background: #dafbe1; color: #116329; }
 .miss { background: #fff1f0; color: #a40e26; }
-.bad { background: #a40e26; color: #fff; }
+.bad { background: #a40e26; color: #fff; overflow-wrap: anywhere; }
 @media (prefers-color-scheme: dark) {
   body { color: #e6edf3; background: #0d1117; }
+  a { color: #58a6ff; }
   th, td { border-color: #30363d; }
   .hit { background: #12341d; color: #7ee787; }
   .miss { background: #3b1219; color: #ffa198; }
@@ -142,7 +146,8 @@ code { font-size: .9em; }
 
 
 def render_html(matrix: dict[str, Any]) -> str:
-    """A self-contained page (inline CSS, no scripts or external assets)."""
+    """One page with inline CSS and no scripts. The icon is the site's own, so it is simply
+    absent where the page is opened without the site around it."""
     s = matrix["summary"]
     rows = []
     for op in matrix["operations"]:
@@ -166,14 +171,16 @@ def render_html(matrix: dict[str, Any]) -> str:
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"<title>API coverage</title><style>{_STYLE}</style></head><body>"
+        f'<title>API coverage</title><link rel="icon" href="favicon.svg" type="image/svg+xml">'
+        f"<style>{_STYLE}</style></head><body><main>"
+        f'<p><a href="{HOME_URL}">Test Automation Lab</a></p>'
         "<h1>API coverage: endpoint by declared status</h1>"
         f"<p>Operations hit: <b>{s['operations_hit']} / {s['operations_total']}</b>. "
         f"Declared statuses hit: <b>{s['statuses_hit']} / {s['statuses_total']}</b>. "
         "Green: the suite received this response at least once (x = how many times). "
         "Red: the document declares it, no test provoked it.</p>"
         "<table><thead><tr><th>Method</th><th>Path</th><th>Declared statuses</th></tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table>{extra}</body></html>\n"
+        f"<tbody>{''.join(rows)}</tbody></table>{extra}</main></body></html>\n"
     )
 
 

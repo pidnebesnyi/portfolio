@@ -139,9 +139,22 @@ def test_html_is_self_contained_and_escaped() -> None:
     assert "<script>" not in page
     assert "&lt;script&gt;" in page
     assert "1 / 3" in page
+    # Nothing is loaded from elsewhere: the one absolute address is the link to the landing page,
+    # and the one <link> is the icon next to the page.
     assert "http://" not in page
-    assert "https://" not in page
-    assert "<link" not in page
+    assert page.count("https://") == 1
+    assert page.count("<link") == 1
+    assert "src=" not in page
+
+
+@allure.title("The HTML page has a main landmark, a link to the landing page and an icon")
+def test_html_has_main_a_way_back_and_an_icon() -> None:
+    page = api_coverage.render_html(api_coverage.build_matrix(snap()))
+
+    main = page[page.index("<main>") : page.index("</main>")]
+    assert '<a href="https://pidnebesnyi.github.io/portfolio/">' in main
+    assert "<table>" in main
+    assert '<link rel="icon" href="favicon.svg" type="image/svg+xml">' in page
 
 
 @allure.title("write() puts both files into the results directory")
