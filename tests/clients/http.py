@@ -53,7 +53,9 @@ def mask_headers(headers: httpx.Headers | dict[str, str]) -> dict[str, str]:
 
 
 def _pretty(value: Any) -> str:
-    return json.dumps(value, indent=2, ensure_ascii=False, default=str)
+    text = json.dumps(value, indent=2, ensure_ascii=False, default=str)
+    # A test may send a lone surrogate on purpose; the report is UTF-8 and cannot hold one.
+    return text.encode(errors="backslashreplace").decode()
 
 
 def _body(content: bytes, keys: frozenset[str] = SENSITIVE_JSON_KEYS) -> Any:
@@ -108,6 +110,7 @@ class LoggedHttpClient:
         *,
         token: str | None = None,
         json_body: Any = None,
+        content: bytes | None = None,
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
     ) -> httpx.Response:
@@ -116,7 +119,12 @@ class LoggedHttpClient:
             all_headers["Authorization"] = f"Bearer {token}"
         with allure.step(request_title(method, path)):
             request = self._client.build_request(
-                method, path, json=json_body, params=params, headers=all_headers
+                method,
+                path,
+                json=json_body,
+                content=content,
+                params=params,
+                headers=all_headers,
             )
             check_request(self._target_env, request.method, request.url.path)
             request_text = _pretty(

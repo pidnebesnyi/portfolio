@@ -1,7 +1,6 @@
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -55,19 +54,18 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-        errors = jsonable_encoder(exc.errors(), custom_encoder={Exception: str})
-        if any(
-            e["loc"][0] == "header" and str(e["loc"][1]).lower() == "idempotency-key"
-            for e in errors
-        ):
-            # A missing/empty key is a client protocol error (400), not a body validation error.
-            return JSONResponse(
-                status_code=400,
-                content={
-                    "code": "idempotency_key_required",
-                    "message": "Idempotency-Key header is required",
-                },
-            )
+        for error in exc.errors():
+            if error["loc"][0] == "header" and str(error["loc"][1]).lower() == "idempotency-key":
+                # A bad key is a client protocol error (400), not a body validation error.
+                code, message = "idempotency_key_required", "Idempotency-Key header is required"
+                if error["type"] == "string_too_long":
+                    limit = error["ctx"]["max_length"]
+                    code = "idempotency_key_too_long"
+                    message = f"Idempotency-Key header is longer than {limit} characters"
+                return JSONResponse(status_code=400, content={"code": code, "message": message})
+        # `input` and `ctx` stay out: they repeat what was sent (a password included), and a lone
+        # surrogate or NaN in them cannot be written as JSON.
+        errors = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
         return JSONResponse(
             status_code=422,
             content={"code": "validation_error", "message": "Invalid request", "errors": errors},

@@ -104,4 +104,6 @@ def test_idempotency_key_length_edge(api: PaymentsApi, length: int) -> None:
     if length == 255:
         response.expect(201)
     else:
-        response.expect_error(400, "idempotency_key_required")
+        error = response.expect_error(400, "idempotency_key_too_long")
+        assert error.message is not None
+        assert "255" in error.message
