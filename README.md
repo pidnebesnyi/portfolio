@@ -82,14 +82,14 @@ needs zero secrets.
 | `tests/api` | REST behaviour: payments, refunds, idempotency, transitions, access; input limits, token edge cases and requests sent in parallel (row locks, idempotency races) | 160 (13 smoke) | PR (`api` job); nightly |
 | `tests/contract` | The published OpenAPI document compared with the pinned one in `tests/contract/openapi.json` | 1 (smoke) | PR (`api` job); nightly |
 | `tests/integration` | Payment flow against the WireMock provider stub: decline, error, timeout, two parallel authorizations | 9 (2 smoke) | PR (`api` job); nightly |
-| `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows in one DeepDiff call | 7 | PR (`api` job); nightly |
+| `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows field by field | 7 | PR (`api` job); nightly |
 | `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
 | `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |
-| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, and the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks | 187 | PR (`api` job); nightly |
+| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks, and the agent's hooks | 242 | PR (`api` job); nightly |
 
-About 459 tests in total (187 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
+About 514 tests in total (242 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
 `postman/` (20 requests, 59 assertions; PR `api` job) and the Locust profile in `load/`.
 
 ## Pipeline
@@ -176,7 +176,7 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
   matrix is in [`docs/test-strategy.md`](docs/test-strategy.md#traceability).
 - Markers are enforced: every test has exactly one of `smoke` or `regression`, a known
   requirement, and `--strict-markers` fails on typos. Retries happen only through `@pytest.mark.flaky` with a reason.
-- One database test compares the API's whole payment list for a merchant (every page) with the same rows read by SQL. Both sides are normalized explicitly into one plain shape (ids, integer amounts, UTC timestamps, enums, NULL versus empty; one small function per rule in `tests/utils/payment_compare.py`, unit-tested without a database) and compared with a single DeepDiff call. A failure attaches DeepDiff's readable diff to Allure and uses it as the assertion message.
+- One database test compares the API's whole payment list for a merchant (every page) with the same rows read by SQL. Both sides are normalized explicitly into one plain shape (ids, integer amounts, UTC timestamps, enums, NULL versus empty; one small function per rule in `tests/utils/payment_compare.py`, unit-tested without a database), then compared with plain Python: the totals, payments found on one side only or listed twice, and every column of every payment (`compare_payments`). Each difference is one readable line naming the payment, the field and both values; a failure attaches the list to Allure and uses it as the assertion message.
 - Browser tests read like the API ones in the report: every page-object action (open, log in, refund, filter) and every `expect(...)` check is an Allure step named after its locator and expectation (`tests/utils/ui_steps.py`), so a UI test no longer shows only the API calls that built its data. Step titles leave typed secrets out.
 - In the report a test reads as Arrange / Act / Assert: factories, the requests and page actions a test makes itself, and its checks are steps with those prefixes (`tests/utils/aaa.py`); ten reference tests mark the three phases explicitly.
 - Every browser test also watches the HTTP responses its page receives: a broken image, script or
@@ -192,6 +192,38 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - A failed test keeps evidence in Allure: last request and response, last SQL, and for UI tests a
   screenshot, trace and video. Credentials are masked.
 - UI tests get their data from the API and verify only what the UI shows.
+
+## How this was built
+
+I decide what gets built and review it; an AI agent (Claude Code) writes most of the code. That is
+also how I work on test automation day to day, so the repository shows the method as well as the
+result.
+
+1. A change starts as a requirement issue with acceptance criteria and the risk it covers.
+2. The agent writes a staged plan to [`docs/plans/`](docs/plans/) (skill `plan-from-issue`) and
+   stops. I review the plan before any code: a wrong approach costs minutes there and hours in a
+   diff.
+3. The agent implements stage by stage, with lint after every write and the affected tests after
+   every stage.
+4. A read-only reviewer agent checks the branch against this repository's checklist
+   (`pre-pr-review`); CI gates the pull request; I review it and merge.
+
+The guardrails are in the repository, so they can be read and run:
+
+| What | Where | Effect |
+|---|---|---|
+| Rules for the agent | [`CLAUDE.md`](CLAUDE.md) | Role, the rules of this codebase, definition of done |
+| Command guard | `.claude/hooks/guard_commands.py` | Refuses force-push, pushes to `main`, hard resets, `DROP` / `TRUNCATE`, `DELETE` or `UPDATE` without `WHERE`, printing secrets |
+| Plan gate | `.claude/hooks/require_plan.py` | No edit under `app/` or `tests/` on `main`, or before the branch has its plan |
+| Lint feedback | `.claude/hooks/lint_after_write.py` | ruff findings on the file just written go straight back to the agent |
+| Skills | `.claude/skills/` | Plan from an issue, pre-PR review, failure triage |
+| Reviewer | `.claude/agents/reviewer.md` | Reviews the diff; has no edit tools |
+
+The hooks are plain Python with unit tests (`tests/unit/test_agent_hooks.py`), so CI checks them
+like any other helper. The `.claude/` setup was added in December 2026 as a public version,
+written from scratch for this repository, of the setup I use at work; the history before it is
+dense for the same reason: most commits landed on 20 and 21 October 2026, as the agent worked
+through reviewed plans one pull request at a time.
 
 ## Read next
 

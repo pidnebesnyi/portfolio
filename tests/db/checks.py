@@ -5,7 +5,6 @@ rows, so the checks stay valid while other tests (and xdist workers) write to th
 """
 
 import allure
-from deepdiff import DeepDiff
 
 from tests.utils.db import Database, Params
 
@@ -16,13 +15,9 @@ def assert_no_rows(db: Database, sql: str, params: Params, why: str) -> None:
     assert not rows, f"{why}: {rows}"
 
 
-def assert_no_diff(diff: DeepDiff) -> None:
-    """The two compared structures are equal; otherwise the diff is attached and is the message."""
-    if diff:
-        allure.attach(diff.pretty(), name="deepdiff", attachment_type=allure.attachment_type.TEXT)
-        allure.attach(
-            diff.to_json(indent=2),
-            name="deepdiff.json",
-            attachment_type=allure.attachment_type.JSON,
-        )
-    assert not diff, f"API and database differ:\n{diff.pretty()}"
+def assert_same(differences: list[str]) -> None:
+    """No differences; otherwise the list is attached to the report and is the failure message."""
+    text = "\n".join(differences)
+    if differences:
+        allure.attach(text, name="differences", attachment_type=allure.attachment_type.TEXT)
+    assert not differences, f"API and database differ:\n{text}"

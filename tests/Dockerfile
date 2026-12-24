@@ -10,4 +10,6 @@ COPY tests ./tests
 # The unit tests import scripts/build_site.py and check the landing template against it.
 COPY scripts ./scripts
 COPY site ./site
+# tests/unit/test_agent_hooks.py loads the agent's hooks from their files.
+COPY .claude/hooks ./.claude/hooks
 CMD ["pytest", "-n", "auto"]
