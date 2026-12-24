@@ -14,7 +14,7 @@ from app.db import IdempotencyKey, Payment, Refund, get_session
 from app.errors import ERROR_RESPONSES, ApiError
 from app.provider import ChargeOutcome, ProviderClient, get_provider
 from app.schemas import PaymentCreate, PaymentList, PaymentOut, RefundCreate, RefundOut
-from app.security import Principal, require_merchant
+from app.security import Principal, ensure_merchant_exists, require_merchant
 from app.state_machine import Action, PaymentStatus, can
 
 router = APIRouter(prefix="/payments", tags=["payments"], responses=ERROR_RESPONSES)
@@ -144,17 +144,17 @@ def create_payment(
         card_token=body.card_token,
         status=PaymentStatus.CREATED.value,
     )
-    session.add(payment)
-    session.flush()
-    session.add(
-        IdempotencyKey(
-            key=idempotency_key,
-            merchant_id=merchant_id,
-            request_hash=request_hash,
-            payment_id=payment.id,
-        )
-    )
     try:
+        session.add(payment)
+        session.flush()
+        session.add(
+            IdempotencyKey(
+                key=idempotency_key,
+                merchant_id=merchant_id,
+                request_hash=request_hash,
+                payment_id=payment.id,
+            )
+        )
         session.commit()
     except IntegrityError:
         # Two requests with the same key raced; the unique (key, merchant_id) constraint picked
@@ -162,6 +162,8 @@ def create_payment(
         session.rollback()
         if (replayed := replay()) is not None:
             return replayed
+        # The merchant was deleted after the token check: the insert has nothing to refer to.
+        ensure_merchant_exists(session, merchant_id)
         raise
     request_log.event(
         "payment.created", payment_id=payment.id, amount=payment.amount, to_status=payment.status

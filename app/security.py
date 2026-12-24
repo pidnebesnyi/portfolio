@@ -91,6 +91,12 @@ def _principal(credentials: HTTPAuthorizationCredentials | None) -> Principal:
     return principal_from_token(credentials.credentials)
 
 
+def ensure_merchant_exists(session: Session, merchant_id: UUID) -> None:
+    """A token can outlive its merchant (test cleanup deletes merchants): unauthenticated."""
+    if session.scalar(select(Merchant.id).where(Merchant.id == merchant_id)) is None:
+        raise ApiError(401, "invalid_token", "Merchant no longer exists")
+
+
 def require_merchant(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     session: Session = Depends(get_session),
@@ -98,9 +104,7 @@ def require_merchant(
     principal = _principal(credentials)
     if principal.role != "merchant" or principal.merchant_id is None:
         raise ApiError(403, "forbidden", "Merchant role required")
-    # A token can outlive its merchant (test cleanup deletes merchants): unauthenticated.
-    if session.scalar(select(Merchant.id).where(Merchant.id == principal.merchant_id)) is None:
-        raise ApiError(401, "invalid_token", "Merchant no longer exists")
+    ensure_merchant_exists(session, principal.merchant_id)
     request_log.bind(merchant_id=principal.merchant_id)
     return principal
 
