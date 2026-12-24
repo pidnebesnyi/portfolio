@@ -20,18 +20,20 @@ Role = Literal["merchant", "admin"]
 _bearer = HTTPBearer(auto_error=False, description="JWT from /auth/login (or /auth/2fa for admins)")
 
 
-def _pw_bytes(password: str) -> bytes:
-    # bcrypt only looks at the first 72 bytes (and bcrypt 5 raises on longer input).
-    return password.encode()[:72]
+# bcrypt reads only this much of a password (bcrypt 5 raises on longer input).
+MAX_PASSWORD_BYTES = 72
 
 
 def hash_password(password: str) -> str:
     rounds = get_settings().bcrypt_rounds
-    return bcrypt.hashpw(_pw_bytes(password), bcrypt.gensalt(rounds)).decode()
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds)).decode()
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(_pw_bytes(password), password_hash.encode())
+    encoded = password.encode()
+    # A longer password is refused, not cut; it still pays for one check, like any wrong one.
+    matches = bcrypt.checkpw(encoded[:MAX_PASSWORD_BYTES], password_hash.encode())
+    return matches and len(encoded) <= MAX_PASSWORD_BYTES
 
 
 def _encode(claims: dict[str, Any], ttl_s: int) -> str:
