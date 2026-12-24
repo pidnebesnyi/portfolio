@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import User, get_session
-from app.errors import ERROR_RESPONSES, ApiError
+from app.errors import ApiError, error_responses
 from app.schemas import LoginRequest, LoginResponse, TokenResponse, TwoFactorRequest
 from app.security import (
     create_access_token,
@@ -17,7 +17,7 @@ from app.security import (
     verify_password,
 )
 
-router = APIRouter(prefix="/auth", tags=["auth"], responses=ERROR_RESPONSES)
+router = APIRouter(prefix="/auth", tags=["auth"], responses=error_responses(400, 401, 422))
 
 
 # Verified against when the email is unknown, so response time does not reveal which emails exist.

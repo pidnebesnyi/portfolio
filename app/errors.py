@@ -22,18 +22,20 @@ class ApiError(Exception):
         self.body: dict[str, Any] = {"code": code, "message": message, **extra}
 
 
-# Documented on every route so the OpenAPI document is truthful (API consumers rely on it).
-ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
-    code: {"model": ErrorResponse, "description": text}
-    for code, text in {
-        400: "Bad request",
-        401: "Missing, invalid or expired token",
-        403: "Role not allowed",
-        404: "Not found",
-        409: "Conflict",
-        422: "Validation or business rule error",
-    }.items()
+_DESCRIPTIONS = {
+    400: "Bad request",
+    401: "Missing, invalid or expired token",
+    403: "Role not allowed",
+    404: "Not found",
+    409: "Conflict",
+    422: "Validation or business rule error",
 }
+
+
+def error_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
+    """The OpenAPI entries of the errors a router or route can return, and no others (API
+    consumers rely on the document; the coverage report counts every status declared)."""
+    return {code: {"model": ErrorResponse, "description": _DESCRIPTIONS[code]} for code in codes}
 
 
 def install_error_handlers(app: FastAPI) -> None:
