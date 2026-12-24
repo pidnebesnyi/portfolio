@@ -5,6 +5,7 @@ docs/test-strategy.md for how to run them without the stack.
 """
 
 import json
+import struct
 from pathlib import Path
 
 import allure
@@ -63,6 +64,18 @@ def test_numbers_land_in_the_page(tmp_path: Path) -> None:
     assert 'class="ok"' in page
     assert (out / "style.css").is_file()
     assert not (out / "cv.pdf").exists()
+
+
+@allure.title("The icon and the link preview image are published next to the page")
+def test_static_files_are_copied(tmp_path: Path) -> None:
+    site, out = make_site(tmp_path), tmp_path / "out"
+    (site / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+    (site / "og.png").write_bytes(b"png")
+
+    build_site.build(tmp_path / "nope.json", site, out, None)
+
+    assert (out / "favicon.svg").read_text(encoding="utf-8") == "<svg/>"
+    assert (out / "og.png").read_bytes() == b"png"
 
 
 @allure.title("A missing summary shows dashes and the page still builds")
@@ -224,3 +237,31 @@ def test_unreadable_coverage_is_treated_as_missing(tmp_path: Path, content: str)
     assert "— ops, — statuses" in (out / "index.html").read_text(encoding="utf-8")
     assert not (out / "api-coverage.html").exists()
     assert build_site.load_coverage(tmp_path / "absent.json") is None
+
+
+@allure.title("The landing page links its icon and describes its link preview")
+def test_real_page_has_an_icon_and_a_link_preview(tmp_path: Path) -> None:
+    home = "https://pidnebesnyi.github.io/portfolio/"
+    out = tmp_path / "out"
+
+    build_site.build(tmp_path / "nope.json", REPO / "site", out, None)
+
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert '<link rel="icon" href="favicon.svg" type="image/svg+xml">' in page
+    assert f'<link rel="canonical" href="{home}">' in page
+    for name, value in (("og:type", "website"), ("og:url", home), ("og:image", f"{home}og.png")):
+        assert f'<meta property="{name}" content="{value}">' in page
+    for name in ("og:title", "og:description", "og:image:alt"):
+        assert f'<meta property="{name}" content="' in page
+    assert '<meta name="twitter:card" content="summary_large_image">' in page
+    assert (out / "favicon.svg").is_file()
+
+
+@allure.title("The link preview image is a 1200x630 PNG under 150 KB")
+def test_link_preview_image_size() -> None:
+    data = (REPO / "site" / "og.png").read_bytes()
+
+    assert data.startswith(b"\x89PNG")
+    # Width and height are the first two fields of the PNG header chunk.
+    assert struct.unpack(">II", data[16:24]) == (1200, 630)
+    assert len(data) < 150 * 1024
