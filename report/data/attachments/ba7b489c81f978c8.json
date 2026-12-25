@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 5,
+  "headers": {
+    "date": "Fri, 25 Dec 2026 18:59:07 GMT",
+    "server": "uvicorn",
+    "content-length": "170",
+    "content-type": "application/json",
+    "x-request-id": "4e1e66c40c464ddd9406b0ba4dd26b10"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_too_long",
+        "loc": [
+          "body",
+          "card_token"
+        ],
+        "msg": "String should have at most 64 characters"
+      }
+    ]
+  }
+}
