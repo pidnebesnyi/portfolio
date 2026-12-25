@@ -78,7 +78,7 @@ Depth beyond the happy path, by design:
   `tests/integration/test_concurrent_authorize.py` send requests together
   (`tests/utils/parallel.py`): parallel refunds never exceed the amount, one idempotency key makes
   one payment, capture and void race to exactly one winner, and the provider is charged once.
-  Removing the lock from the service makes five of these fail; that check was done by hand.
+  Removing the lock from the service makes at least four of these fail; that check was done by hand.
 - **Tokens.** Unsigned, expiry-less, wrongly typed and orphaned tokens are refused.
 - **Browser access and navigation.** Titles and headings, links, redirects, the back button with
   filters, an admin on merchant pages, another merchant's payment, forged or stale sessions.
