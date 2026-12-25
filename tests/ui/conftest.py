@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 import pytest
 from playwright.sync_api import BrowserContext, Page, expect
 
+from tests.clients.ui import UiClient
 from tests.config import Settings
 from tests.factories.merchant_factory import MerchantAccount
 from tests.utils import ui_steps
@@ -99,6 +100,31 @@ def admin_page(page: Page, context: BrowserContext, admin_token: str, settings: 
     """A page already logged in as the admin (the session an admin gets after the second factor)."""
     start_session(context, settings, admin_token)
     return page
+
+
+@pytest.fixture
+def anonymous_ui(settings: Settings) -> Iterator[UiClient]:
+    """The pages over HTTP, without a session."""
+    client = UiClient(settings.base_url, settings.http_timeout_s, settings.target_env)
+    yield client
+    client.close()
+
+
+@pytest.fixture
+def merchant_ui(merchant: MerchantAccount, settings: Settings) -> Iterator[UiClient]:
+    """The pages over HTTP as this test's merchant, for what needs no browser."""
+    client = UiClient(
+        settings.base_url, settings.http_timeout_s, settings.target_env, merchant.token
+    )
+    yield client
+    client.close()
+
+
+@pytest.fixture
+def admin_ui(admin_token: str, settings: Settings) -> Iterator[UiClient]:
+    client = UiClient(settings.base_url, settings.http_timeout_s, settings.target_env, admin_token)
+    yield client
+    client.close()
 
 
 @pytest.fixture
