@@ -39,8 +39,10 @@ code { font: .85rem ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wra
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin: 0; padding: 0;
   list-style: none; }
 .stats li { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-  padding: .7rem .9rem; }
-.stats .value { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+  padding: .7rem .9rem; container-type: inline-size; }
+/* A value stays on one line: in a narrow card (cqi is 1 % of its width) the text gets smaller. */
+.stats .value { display: block; font-size: min(1.5rem, 16cqi); font-weight: 600; line-height: 1.2;
+  white-space: nowrap; }
 .stats .label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em;
   color: var(--muted); }
 .stats.pair { grid-template-columns: repeat(2, 1fr); margin-top: .75rem; }

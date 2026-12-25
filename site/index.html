@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Automation Lab</title>
 <meta name="description" content="Test automation portfolio: API, database and browser tests, RabbitMQ events, log checks, WireMock stubs and a load test, with CI and live reports.">
+<link rel="canonical" href="https://pidnebesnyi.github.io/portfolio/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Test Automation Lab">
+<meta property="og:description" content="Test automation portfolio: API, database and browser tests, RabbitMQ events, log checks, WireMock stubs and a load test, with CI and live reports.">
+<meta property="og:url" content="https://pidnebesnyi.github.io/portfolio/">
+<meta property="og:image" content="https://pidnebesnyi.github.io/portfolio/og.png">
+<meta property="og:image:alt" content="Test Automation Lab: one framework, many kinds of testing, built in the open.">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <!--
@@ -17,9 +26,10 @@
 <main>
 <p class="eyebrow">Test Automation Lab</p>
 <h1>One framework, many kinds of testing, built in the open.</h1>
-<p class="lead">REST API, SQL, browser, message queue, logs, service stubs and load, all in one pytest
-framework running in Docker and CI. The system under test is a small demo service; payments is just
-its example domain. Everything on this page is produced by the pipeline, not written by hand.</p>
+<p class="lead">REST API, SQL, browser, message queue, logs and service stubs in one pytest framework,
+plus a Locust load test, all running in Docker and CI. The system under test is a small demo service;
+payments is just its example domain. The numbers and reports on this page are produced by the
+pipeline, not typed by hand.</p>
 
 <!-- profile:start (the build drops this block while any owner value below is unset) -->
 <h2>About me</h2>
@@ -52,7 +62,7 @@ its example domain. Everything on this page is produced by the pipeline, not wri
 
 <h2>Look at the evidence</h2>
 <ul class="cards">
-  <li><a href="report/"><b>Test report</b><span>Allure report of the nightly run: steps, requests, SQL, traces.</span></a></li>
+  <li><a href="report/"><b>Test report</b><span>Allure report of the nightly run: steps, requests and SQL. A failed browser test adds a screenshot, trace and video.</span></a></li>
   <li><a href="load/"><b>Load test</b><span>Locust report with a pass/fail rule on p95 and error rate.</span></a></li>
   <li><a href="https://github.com/pidnebesnyi/portfolio"><b>Source code</b><span>Repository: app, tests, workflows, docs.</span></a></li>
 </ul>
@@ -66,7 +76,7 @@ its example domain. Everything on this page is produced by the pipeline, not wri
 <tr><td data-label="Claim">Design a test strategy, not only write tests</td>
 <td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/blob/main/docs/test-strategy.md">docs/test-strategy.md</a>: ranked risks, the level each one is tested at, and what is deliberately not automated.</td></tr>
 <tr><td data-label="Claim">Test planning with requirement traceability</td>
-<td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/issues?q=label%3Arequirement">Requirements as GitHub issues</a> with acceptance criteria and risks; every test links to its issue, and the <a href="https://github.com/pidnebesnyi/portfolio/blob/main/docs/test-strategy.md#traceability">traceability matrix</a> maps risk to requirement to test.</td></tr>
+<td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/issues?q=label%3Arequirement">Requirements as GitHub issues</a> with acceptance criteria and risks; every test outside the unit tests links to its issue, and the <a href="https://github.com/pidnebesnyi/portfolio/blob/main/docs/test-strategy.md#traceability">traceability matrix</a> maps risk to requirement to test.</td></tr>
 <tr><td data-label="Claim">End-to-end frameworks with Pytest, Playwright and page objects</td>
 <td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/tree/main/tests/ui"><code>tests/ui</code></a>, <a href="https://github.com/pidnebesnyi/portfolio/tree/main/tests/pages"><code>tests/pages</code></a>: page objects with role and test-id locators; test data comes from the API.</td></tr>
 <tr><td data-label="Claim">Web UI and API test layers</td>
@@ -90,7 +100,7 @@ its example domain. Everything on this page is produced by the pipeline, not wri
 <tr><td data-label="Claim">SQL backend verification</td>
 <td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/tree/main/tests/db"><code>tests/db</code></a>: JOIN, GROUP BY / HAVING, CTE and window checks on data the tests created; the SQL is attached to the report.</td></tr>
 <tr><td data-label="Claim">Logs as test evidence</td>
-<td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/tree/main/tests/logs"><code>tests/logs</code></a>: a request's JSON log lines found by its request id, events checked in order, and a scan proving no password, token or one-time code is logged.</td></tr>
+<td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/tree/main/tests/logs"><code>tests/logs</code></a>: a request's JSON log lines found by its request id, events checked in order, and a scan checking that no password, token or one-time code the test used appears in the log.</td></tr>
 <tr><td data-label="Claim">RabbitMQ</td>
 <td data-label="Proof"><a href="https://github.com/pidnebesnyi/portfolio/tree/main/tests/events"><code>tests/events</code></a>: each test reads payment events from its own queue and checks the fields, the request id and that nothing is published for a rejected request.</td></tr>
 <tr><td data-label="Claim">Payments domain (the demo service)</td>
