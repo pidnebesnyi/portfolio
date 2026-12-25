@@ -61,15 +61,24 @@ docker compose --profile postman run --rm newman
 Load test (1 minute by default in compose; CI runs 3 minutes):
 
 ```bash
-mkdir -m 777 load-report && docker compose --profile load run --rm locust
+mkdir -p load-report && chmod 777 load-report && docker compose --profile load run --rm locust
 ```
 
 Credentials include a RabbitMQ password; an `.env` made before it existed needs `scripts/make_env.sh --force`.
 
-Without Docker: create a Postgres database, load `db/init/001_schema.sql`, set `DATABASE_URL` and
-`DB_DSN` in `.env` (see `.env.example`), start the provider stub with
-`java -jar wiremock-standalone-3.13.2.jar --port 8081 --root-dir provider-mock`, run
-`uvicorn app.main:app`, then `pytest -n auto`. The 11 log tests need only `LOG_FILE` (app) and `APP_LOG_FILE` (tests) pointing at one file; the 5 event tests also need `RABBITMQ_URL` pointing at a broker (see `.env.example`). Without them they skip, so a run without Docker and without a broker shows 5 skipped event tests and nothing else. Browser tests also need `playwright install chromium`.
+Without Docker (Python 3.12 or newer, Java for the provider stub):
+
+1. `pip install -r requirements-test.txt -r app/requirements.txt` and `playwright install chromium`
+   (for the browser tests).
+2. Create a Postgres database and load `db/init/001_schema.sql` into it.
+3. Run `scripts/make_env.sh`, then add `DATABASE_URL` and `DB_DSN` to `.env` (see `.env.example`).
+4. Start the provider stub:
+   `java -jar wiremock-standalone-3.13.2.jar --port 8081 --root-dir provider-mock`.
+5. Start the app with `uvicorn app.main:app`, then run `pytest -n auto` in a second terminal.
+
+The 11 log tests need `LOG_FILE` (app) and `APP_LOG_FILE` (tests) pointing at one file. The 5 event
+tests need `RABBITMQ_URL` pointing at a broker, and one of them reads the log too. Tests without
+what they need are skipped: with neither, 16 are; with the log file and no broker, the 5 event tests.
 
 Credentials are generated per run by `scripts/make_env.sh` and written to the git-ignored `.env`.
 Nothing secret is in the repository. CI generates and masks them the same way, and the repository
