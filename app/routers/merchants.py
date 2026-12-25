@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import Merchant, User, get_session
-from app.errors import ERROR_RESPONSES, ApiError
+from app.errors import ApiError, error_responses
 from app.schemas import MerchantCreate, MerchantOut
 from app.security import hash_password, require_admin
 
@@ -14,11 +14,11 @@ router = APIRouter(
     prefix="/merchants",
     tags=["merchants"],
     dependencies=[Depends(require_admin)],
-    responses=ERROR_RESPONSES,
+    responses=error_responses(401, 403, 422),
 )
 
 
-@router.post("", status_code=201, response_model=MerchantOut)
+@router.post("", status_code=201, response_model=MerchantOut, responses=error_responses(400, 409))
 def create_merchant(body: MerchantCreate, session: Session = Depends(get_session)) -> Merchant:
     merchant = Merchant(name=body.name, email=body.email)
     session.add(merchant)
@@ -46,7 +46,7 @@ def list_merchants(
     return list(session.scalars(select(Merchant).order_by(Merchant.created_at.desc()).limit(limit)))
 
 
-@router.delete("/{merchant_id}", status_code=204)
+@router.delete("/{merchant_id}", status_code=204, responses=error_responses(404))
 def delete_merchant(merchant_id: UUID, session: Session = Depends(get_session)) -> Response:
     """Cascades to users, payments, refunds and idempotency keys (used by test cleanup)."""
     merchant = session.get(Merchant, merchant_id)

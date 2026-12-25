@@ -11,13 +11,13 @@ from sqlalchemy.orm import Session
 
 from app import events, request_log
 from app.db import IdempotencyKey, Payment, Refund, get_session
-from app.errors import ERROR_RESPONSES, ApiError
+from app.errors import ApiError, error_responses
 from app.provider import ChargeOutcome, ProviderClient, get_provider
 from app.schemas import PaymentCreate, PaymentList, PaymentOut, RefundCreate, RefundOut
-from app.security import Principal, require_merchant
+from app.security import Principal, ensure_merchant_exists, require_merchant
 from app.state_machine import Action, PaymentStatus, can
 
-router = APIRouter(prefix="/payments", tags=["payments"], responses=ERROR_RESPONSES)
+router = APIRouter(prefix="/payments", tags=["payments"], responses=error_responses(401, 403, 422))
 
 IdempotencyKeyHeader = Annotated[
     str,
@@ -104,7 +104,8 @@ def _announce_change(
     status_code=201,
     response_model=PaymentOut,
     responses={
-        200: {"model": PaymentOut, "description": "Idempotent replay of an earlier request"}
+        200: {"model": PaymentOut, "description": "Idempotent replay of an earlier request"},
+        **error_responses(400, 409),
     },
 )
 def create_payment(
@@ -144,17 +145,17 @@ def create_payment(
         card_token=body.card_token,
         status=PaymentStatus.CREATED.value,
     )
-    session.add(payment)
-    session.flush()
-    session.add(
-        IdempotencyKey(
-            key=idempotency_key,
-            merchant_id=merchant_id,
-            request_hash=request_hash,
-            payment_id=payment.id,
-        )
-    )
     try:
+        session.add(payment)
+        session.flush()
+        session.add(
+            IdempotencyKey(
+                key=idempotency_key,
+                merchant_id=merchant_id,
+                request_hash=request_hash,
+                payment_id=payment.id,
+            )
+        )
         session.commit()
     except IntegrityError:
         # Two requests with the same key raced; the unique (key, merchant_id) constraint picked
@@ -162,6 +163,8 @@ def create_payment(
         session.rollback()
         if (replayed := replay()) is not None:
             return replayed
+        # The merchant was deleted after the token check: the insert has nothing to refer to.
+        ensure_merchant_exists(session, merchant_id)
         raise
     request_log.event(
         "payment.created", payment_id=payment.id, amount=payment.amount, to_status=payment.status
@@ -203,7 +206,7 @@ def list_payments(
     )
 
 
-@router.get("/{payment_id}", response_model=PaymentOut)
+@router.get("/{payment_id}", response_model=PaymentOut, responses=error_responses(404))
 def get_payment(
     payment_id: UUID,
     principal: Principal = Depends(require_merchant),
@@ -216,7 +219,9 @@ def get_payment(
     return payment
 
 
-@router.post("/{payment_id}/authorize", response_model=PaymentOut)
+@router.post(
+    "/{payment_id}/authorize", response_model=PaymentOut, responses=error_responses(404, 409)
+)
 def authorize_payment(
     payment_id: UUID,
     principal: Principal = Depends(require_merchant),
@@ -248,7 +253,9 @@ def authorize_payment(
     return payment
 
 
-@router.post("/{payment_id}/capture", response_model=PaymentOut)
+@router.post(
+    "/{payment_id}/capture", response_model=PaymentOut, responses=error_responses(404, 409)
+)
 def capture_payment(
     payment_id: UUID,
     principal: Principal = Depends(require_merchant),
@@ -262,7 +269,7 @@ def capture_payment(
     return payment
 
 
-@router.post("/{payment_id}/void", response_model=PaymentOut)
+@router.post("/{payment_id}/void", response_model=PaymentOut, responses=error_responses(404, 409))
 def void_payment(
     payment_id: UUID,
     principal: Principal = Depends(require_merchant),
@@ -276,7 +283,12 @@ def void_payment(
     return payment
 
 
-@router.post("/{payment_id}/refunds", status_code=201, response_model=RefundOut)
+@router.post(
+    "/{payment_id}/refunds",
+    status_code=201,
+    response_model=RefundOut,
+    responses=error_responses(400, 404, 409),
+)
 def refund_payment(
     payment_id: UUID,
     body: RefundCreate,

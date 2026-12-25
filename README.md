@@ -69,7 +69,7 @@ Credentials include a RabbitMQ password; an `.env` made before it existed needs 
 Without Docker: create a Postgres database, load `db/init/001_schema.sql`, set `DATABASE_URL` and
 `DB_DSN` in `.env` (see `.env.example`), start the provider stub with
 `java -jar wiremock-standalone-3.13.2.jar --port 8081 --root-dir provider-mock`, run
-`uvicorn app.main:app`, then `pytest -n auto`. The 11 log tests need only `LOG_FILE` (app) and `APP_LOG_FILE` (tests) pointing at one file; the 5 event tests also need `RABBITMQ_URL` pointing at a broker (see `.env.example`). Without them they skip, so a run without Docker and without a broker shows 5 skipped event tests and nothing else. Browser tests also need `playwright install chromium`.
+`uvicorn app.main:app --timeout-keep-alive 30`, then `pytest -n auto`. The 11 log tests need only `LOG_FILE` (app) and `APP_LOG_FILE` (tests) pointing at one file; the 5 event tests also need `RABBITMQ_URL` pointing at a broker (see `.env.example`). Without them they skip, so a run without Docker and without a broker shows 5 skipped event tests and nothing else. Browser tests also need `playwright install chromium`.
 
 Credentials are generated per run by `scripts/make_env.sh` and written to the git-ignored `.env`.
 Nothing secret is in the repository. CI generates and masks them the same way, and the repository
@@ -83,7 +83,7 @@ needs zero secrets.
 | `tests/contract` | The published OpenAPI document compared with the pinned one in `tests/contract/openapi.json` | 1 (smoke) | PR (`api` job); nightly |
 | `tests/integration` | Payment flow against the WireMock provider stub: decline, error, timeout, two parallel authorizations | 9 (2 smoke) | PR (`api` job); nightly |
 | `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows field by field | 7 | PR (`api` job); nightly |
-| `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
+| `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases; crafted and repeated form posts over plain HTTP | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
 | `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |

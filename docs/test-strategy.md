@@ -30,7 +30,7 @@ built from an API, a database, a UI, a message broker and an external dependency
 | 4 Login with 2FA | API for the rules, UI for the form (24 tests, 3 smoke) | The rules are decided by the service; the browser only needs to show the form works |
 | 5 Contract | API: every response is parsed into a Pydantic model by the typed clients (`tests/clients`) and checked against the service's own OpenAPI document; the document is pinned in `tests/contract/openapi.json` | A response that no longer matches its model or its documentation fails the first test that sees it. Pinning catches the case where code and documentation change together: integrators break although every response matches, so the change must appear in the pull request diff. The same check records which declared statuses of which operations the suite ever received, so a response nobody provokes shows as a gap in `api-coverage.html` |
 | 2 Observability | Log lines of a request found by its request id (`tests/logs`), including a scan for secrets | The id ties a failure to its evidence; a log is also where passwords and tokens leak |
-| 2 Event publishing | Consumer on a private RabbitMQ queue (`tests/events`) | Other systems act on these messages; they must be published once, after the commit, with the right data, and never for a rejected request |
+| 2 Event publishing | Consumer on a private RabbitMQ queue (`tests/events`) | Other systems act on these messages; each must be published once, with the right data, and never for a rejected request or a replayed one |
 | 6 Data consistency | SQL invariants after the API tests created data | Catches states the API never admits to, such as refunds above the amount or one idempotency key mapped to two payments. One test also compares the API's full payment list with the SQL rows field by field, after both sides are normalized to one shape (amounts, timestamps, ids, NULL versus empty); each difference is reported as one line naming the payment, the field and both values |
 | 7 UI | Playwright with page objects, 70 tests; only 6 on every PR | Browser tests are slow and the most fragile, so they check what only a browser can: forms, filters, a refund through the page, how the page behaves when its own fetch call fails, computed fonts and colours. Data is created by the API, never by clicking |
 | 8 Performance | Locust, weekly, with a pass/fail rule (p95 500 ms, errors 1 %) | Proves the flow works with 20 concurrent merchants and catches a slowdown. It does not predict production capacity |
@@ -129,7 +129,7 @@ The chain is checked, not trusted:
 | [AUTH-LOGIN](https://github.com/pidnebesnyi/portfolio/issues/40) | Login with a password, and a second factor for admins | 4, 7 | [`api/test_health_and_auth.py`](../tests/api/test_health_and_auth.py), [`ui/test_login.py`](../tests/ui/test_login.py) |
 | [MERCH-CREATE](https://github.com/pidnebesnyi/portfolio/issues/41) | An admin creates and lists merchants | 4 | [`api/test_merchants.py`](../tests/api/test_merchants.py) |
 | [MERCH-DELETE](https://github.com/pidnebesnyi/portfolio/issues/42) | Deleting a merchant removes their data and revokes access | 4, 6 | [`api/test_merchants.py`](../tests/api/test_merchants.py), [`db/test_totals_and_cleanup.py`](../tests/db/test_totals_and_cleanup.py) |
-| [EVT-PUBLISH](https://github.com/pidnebesnyi/portfolio/issues/43) | Payment changes are published as events, once, after the commit | 2 | [`events/test_payment_events.py`](../tests/events/test_payment_events.py) |
+| [EVT-PUBLISH](https://github.com/pidnebesnyi/portfolio/issues/43) | Payment changes are published as events, once each | 2 | [`events/test_payment_events.py`](../tests/events/test_payment_events.py) |
 | [OBS-LOG](https://github.com/pidnebesnyi/portfolio/issues/44) | Every request is traceable in a structured log without secrets | 2 | [`logs/test_request_log.py`](../tests/logs/test_request_log.py) |
 | [OBS-HEALTH](https://github.com/pidnebesnyi/portfolio/issues/45) | The health endpoint reports whether the database is reachable | 8 | [`api/test_health_and_auth.py`](../tests/api/test_health_and_auth.py) |
 | [API-CONTRACT](https://github.com/pidnebesnyi/portfolio/issues/46) | The API matches its published OpenAPI document; changes are reviewed | 5 | [`contract/test_pinned_contract.py`](../tests/contract/test_pinned_contract.py), [`utils/openapi.py`](../tests/utils/openapi.py) |
@@ -211,6 +211,8 @@ subject only because it has one small `fetch` call to exercise.
   browser assertions wait for the condition and return as soon as it holds.
 - Every test carries exactly one tier marker (`smoke` or `regression`), and collection
   fails otherwise, so `-m` expressions select what we think they select.
+- Collection also fails when two cases of one test would share an Allure history id (`1050` and
+  `"1050"` do), so the report cannot silently merge two tests into one.
 
 ## Log checks: structured logs as evidence
 
