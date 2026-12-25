@@ -3,6 +3,7 @@
 Pure unit tests on a small hand-written document: no app, no database, no browser.
 """
 
+import html
 import json
 from pathlib import Path
 from typing import Any
@@ -139,9 +140,36 @@ def test_html_is_self_contained_and_escaped() -> None:
     assert "<script>" not in page
     assert "&lt;script&gt;" in page
     assert "1 / 3" in page
+    # Nothing is loaded from elsewhere: the one absolute address is the link to the landing page,
+    # and the one <link> is the icon next to the page.
     assert "http://" not in page
-    assert "https://" not in page
-    assert "<link" not in page
+    assert page.count("https://") == 1
+    assert page.count("<link") == 1
+    assert "src=" not in page
+
+
+@allure.title("The HTML page has a main landmark, a link to the landing page and an icon")
+def test_html_has_main_a_way_back_and_an_icon() -> None:
+    page = api_coverage.render_html(api_coverage.build_matrix(snap()))
+
+    main = page[page.index("<main>") : page.index("</main>")]
+    assert '<a href="https://pidnebesnyi.github.io/portfolio/">' in main
+    assert "<table>" in main
+    assert '<link rel="icon" href="favicon.svg" type="image/svg+xml">' in page
+
+
+@allure.title("A path may wrap after a slash, not inside a short word, and reads the same")
+def test_html_paths_wrap_only_after_a_slash() -> None:
+    path = "/items/{item_id}/<notes>"
+    matrix = api_coverage.build_matrix(snap())
+    matrix["operations"] = [{"method": "GET", "path": path, "hit": False, "statuses": []}]
+
+    page = api_coverage.render_html(matrix)
+
+    cell = page[page.index("<code>") + len("<code>") : page.index("</code>")]
+    # No break after the leading slash: it would be left alone on its line.
+    assert cell == "/items/<wbr>{item_id}/<wbr>&lt;notes&gt;"
+    assert html.unescape(cell.replace("<wbr>", "")) == path
 
 
 @allure.title("write() puts both files into the results directory")

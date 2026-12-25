@@ -2,7 +2,7 @@
 """Fill the landing page with the numbers of the latest test run.
 
 Input:  Allure's generated report, `widgets/summary.json` (statistic + time), and the template
-        in site/ (index.html, style.css, optional cv.pdf).
+        in site/ (index.html, style.css, favicon.svg, og.png, optional cv.pdf).
         Optional --coverage: the suite's `api-coverage.json` (tests/utils/api_coverage.py); its
         summary fills the two API coverage numbers and the HTML matrix next to it is copied over.
 Output: the same files in --out-dir, with every `{{BUILD_*}}` value replaced. That directory is
@@ -35,7 +35,7 @@ ANY_PLACEHOLDER = re.compile(r"\{\{([A-Z_]+)\}\}")
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 PROFILE_BLOCK = re.compile(r"<!-- profile:start.*?<!-- profile:end -->\n?", re.DOTALL)
 # Files copied as they are next to the rendered index.html. cv.pdf is optional.
-STATIC_FILES = ("style.css", "cv.pdf")
+STATIC_FILES = ("style.css", "favicon.svg", "og.png", "cv.pdf")
 COVERAGE_PAGE = "api-coverage.html"
 COVERAGE_KEYS = ("operations_hit", "operations_total", "statuses_hit", "statuses_total")
 
