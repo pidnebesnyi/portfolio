@@ -61,15 +61,24 @@ docker compose --profile postman run --rm newman
 Load test (1 minute by default in compose; CI runs 3 minutes):
 
 ```bash
-mkdir -m 777 load-report && docker compose --profile load run --rm locust
+mkdir -p load-report && chmod 777 load-report && docker compose --profile load run --rm locust
 ```
 
 Credentials include a RabbitMQ password; an `.env` made before it existed needs `scripts/make_env.sh --force`.
 
-Without Docker: create a Postgres database, load `db/init/001_schema.sql`, set `DATABASE_URL` and
-`DB_DSN` in `.env` (see `.env.example`), start the provider stub with
-`java -jar wiremock-standalone-3.13.2.jar --port 8081 --root-dir provider-mock`, run
-`uvicorn app.main:app --timeout-keep-alive 30`, then `pytest -n auto`. The 11 log tests need only `LOG_FILE` (app) and `APP_LOG_FILE` (tests) pointing at one file; the 5 event tests also need `RABBITMQ_URL` pointing at a broker (see `.env.example`). Without them they skip, so a run without Docker and without a broker shows 5 skipped event tests and nothing else. Browser tests also need `playwright install chromium`.
+Without Docker (Python 3.12 or newer, Java for the provider stub):
+
+1. `pip install -r requirements-test.txt -r app/requirements.txt` and `playwright install chromium`
+   (for the browser tests).
+2. Create a Postgres database and load `db/init/001_schema.sql` into it.
+3. Run `scripts/make_env.sh`, then add `DATABASE_URL` and `DB_DSN` to `.env` (see `.env.example`).
+4. Start the provider stub:
+   `java -jar wiremock-standalone-3.13.2.jar --port 8081 --root-dir provider-mock`.
+5. Start the app with `uvicorn app.main:app --timeout-keep-alive 30`, then run `pytest -n auto` in a second terminal.
+
+The 11 log tests need `LOG_FILE` (app) and `APP_LOG_FILE` (tests) pointing at one file. The 7 event
+tests need `RABBITMQ_URL` pointing at a broker, and one of them reads the log too. Tests without
+what they need are skipped: with neither, 18 are; with the log file and no broker, the 7 event tests.
 
 Credentials are generated per run by `scripts/make_env.sh` and written to the git-ignored `.env`.
 Nothing secret is in the repository. CI generates and masks them the same way, and the repository
@@ -79,17 +88,17 @@ needs zero secrets.
 
 | Folder | What | Count | Gate |
 |---|---|---:|---|
-| `tests/api` | REST behaviour: payments, refunds, idempotency, transitions, access; input limits, token edge cases and requests sent in parallel (row locks, idempotency races) | 160 (13 smoke) | PR (`api` job); nightly |
-| `tests/contract` | The published OpenAPI document compared with the pinned one in `tests/contract/openapi.json` | 1 (smoke) | PR (`api` job); nightly |
+| `tests/api` | REST behaviour: payments, refunds, idempotency, transitions, access; input limits, token edge cases and requests sent in parallel (row locks, idempotency races) | 181 (13 smoke) | PR (`api` job); nightly |
+| `tests/contract` | The published OpenAPI document compared with the pinned one in `tests/contract/openapi.json`, and the error statuses each operation declares | 2 (1 smoke) | PR (`api` job); nightly |
 | `tests/integration` | Payment flow against the WireMock provider stub: decline, error, timeout, two parallel authorizations | 9 (2 smoke) | PR (`api` job); nightly |
-| `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows field by field | 7 | PR (`api` job); nightly |
-| `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases; crafted and repeated form posts over plain HTTP | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
+| `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows field by field; a merchant deleted while their payment is in flight | 8 | PR (`api` job); nightly |
+| `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases; crafted and repeated form posts over plain HTTP | 123: 80 in the browser, 43 over HTTP (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
-| `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
+| `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, voided, failed, nothing for rejected or replayed requests | 7 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |
-| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, the helpers behind page health, font, soft style, polling, API ↔ DB, environment and secret masking checks, and the agent's hooks | 242 | PR (`api` job); nightly |
+| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, the helpers behind page health, font, soft style, polling, API ↔ DB, environment and secret masking checks, and the agent's hooks | 297 | PR (`api` job); nightly |
 
-About 514 tests in total (242 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
+About 647 tests in total (297 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
 `postman/` (20 requests, 59 assertions; PR `api` job) and the Locust profile in `load/`.
 
 ## Pipeline
@@ -121,8 +130,9 @@ VM, 2026-10-20. The time is pytest's own total; each row is the median of three 
   xdist spreads them across workers.
 - Keeping trace and video for failed UI tests costs about 1.8 s per serial UI run (9.4 s against
   7.6 s with both off), roughly 20 % of UI time. It stays on: a failure without evidence costs more.
-- In CI (GitHub-hosted runner, `-n auto`) the nightly full suite takes 21.6 s, the PR `api` job
-  (139 tests) 6.6 s and `ui-smoke` (6 tests) 4.9 s.
+- In CI (GitHub-hosted runner, pytest's own time) the PR `api` job (523 tests, `-n auto`) takes
+  about 9 s and `ui-smoke` (6 tests, `-n 2`) about 6 s (PR #80, 25 December 2026). The nightly full
+  suite, at 514 tests, took about 29 s (23 to 30 s) on 22 to 24 December 2026.
 
 Reproduce:
 
@@ -140,7 +150,7 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - Each test creates its own merchant through the API and deletes it at teardown, so tests run in
   parallel (`pytest-xdist`) without ordering rules.
 - API clients are typed, and responses are parsed into Pydantic models.
-- Every response the suite receives is also checked against the service's own OpenAPI document
+- Every response the API clients receive is also checked against the service's own OpenAPI document
   (`tests/utils/openapi.py`, jsonschema): an undocumented status code, a missing or undocumented
   field, or a wrong type fails the test that saw it. The Pydantic models say what the tests need;
   this check says whether the API documentation tells the truth.
@@ -174,15 +184,15 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
   [`requirement`](https://github.com/pidnebesnyi/portfolio/issues?q=label%3Arequirement) with
   acceptance criteria and the risk it covers. The Allure report links each test to its issue; the
   matrix is in [`docs/test-strategy.md`](docs/test-strategy.md#traceability).
-- Markers are enforced: every test has exactly one of `smoke` or `regression`, a known
-  requirement, and `--strict-markers` fails on typos. Retries happen only through `@pytest.mark.flaky` with a reason.
+- Markers are enforced: every test has exactly one of `smoke` or `regression`, every test outside
+  `tests/unit` names a known requirement, and `--strict-markers` fails on typos. Retries happen only through `@pytest.mark.flaky` with a reason.
 - One database test compares the API's whole payment list for a merchant (every page) with the same rows read by SQL. Both sides are normalized explicitly into one plain shape (ids, integer amounts, UTC timestamps, enums, NULL versus empty; one small function per rule in `tests/utils/payment_compare.py`, unit-tested without a database), then compared with plain Python: the totals, payments found on one side only or listed twice, and every column of every payment (`compare_payments`). Each difference is one readable line naming the payment, the field and both values; a failure attaches the list to Allure and uses it as the assertion message.
 - Browser tests read like the API ones in the report: every page-object action (open, log in, refund, filter) and every `expect(...)` check is an Allure step named after its locator and expectation (`tests/utils/ui_steps.py`), so a UI test no longer shows only the API calls that built its data. Step titles leave typed secrets out.
 - In the report a test reads as Arrange / Act / Assert: factories, the requests and page actions a test makes itself, and its checks are steps with those prefixes (`tests/utils/aaa.py`); ten reference tests mark the three phases explicitly.
 - Every browser test also watches the HTTP responses its page receives: a broken image, script or
   `fetch` call behind a page that otherwise looks fine fails the test at teardown, with the method,
   URL, status and resource type of each response attached. The few tests that cause an error on
-  purpose (a stubbed 500) say so with `@pytest.mark.allow_http_errors(url=..., status=...,
+  purpose (a stubbed 500 or 503) say so with `@pytest.mark.allow_http_errors(url=..., status=...,
   reason=...)`; the reason is required (`tests/utils/page_health.py`).
   The same listener fingerprints the web font the app serves (Inter, one woff2 under
   `/static/fonts`): a swapped, truncated or wrongly cached font file, or any other font file, fails
@@ -191,9 +201,9 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - Each wait for a log line or event is one Allure step, `Wait until ...`, with every polling attempt listed in a "Polling attempts" attachment, so a timeout shows what was seen at each try (`tests/utils/waiting.py`).
 - A failed test keeps evidence in Allure: last request and response, last SQL, and for UI tests a
   screenshot, trace and video. Passwords, tokens and `.env` secrets are replaced by `***` in
-  tracebacks, Allure results and traces (`tests/utils/redaction.py`); tests that type credentials
-  keep no trace or video.
-- UI tests get their data from the API and verify only what the UI shows.
+  tracebacks, Allure results and traces (`tests/utils/redaction.py`); a test that types
+  credentials keeps only the screenshot, no trace or video.
+- UI tests get their data from the API; what a form stored is checked through the API or SQL.
 
 ## How this was built
 

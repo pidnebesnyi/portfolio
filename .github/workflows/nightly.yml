@@ -25,7 +25,7 @@ on:
         type: string
         default: "tests"
       markers:
-        description: "pytest -m expression, e.g. smoke or 'api and not slow' (empty = no filter)"
+        description: "pytest -m expression, e.g. smoke or 'smoke and not ui' (empty = no filter)"
         type: string
         default: ""
       workers:

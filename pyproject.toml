@@ -1,7 +1,7 @@
 [project]
 name = "test-automation-lab"
 version = "0.1.0"
-description = "QA automation portfolio: one pytest framework for API, SQL, browser, queue, log and load testing, with CI and reports."
+description = "QA automation portfolio: one pytest framework for API, SQL, browser, queue and log testing, plus a Locust load test, with CI and reports."
 requires-python = ">=3.12"
 
 [tool.ruff]
@@ -41,13 +41,13 @@ addopts = """--strict-markers --strict-config -ra --alluredir=allure-results
   --output=test-results"""
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 markers = [
-    "smoke: critical-path checks, run first on every PR (target < 1 min)",
-    "regression: full functional coverage, run on every PR",
+    "smoke: critical-path checks, run on every PR (target < 1 min)",
+    "regression: full functional coverage; all run nightly, and all but the ui ones on every PR",
     "flaky(reruns=N): the only way a test is retried; each use needs a written reason",
     "area(name): product area, shown as the Allure feature",
     "requirement(id): requirement the test covers, a GitHub issue listed in tests/requirements.py",
     "destructive: test creates, changes or deletes data; added automatically to every test that uses merchant_factory or payment_factory (directly or through other fixtures), skipped when TARGET_ENV is read-only",
-    "ui: browser test (Playwright)",
+    "ui: test of the web pages, in a browser (Playwright) or over plain HTTP",
     "sensitive: test types credentials into the browser; its trace and video are never kept",
     "allow_http_errors(url=, status=, reason=): this test expects the browser to get these HTTP errors (>= 400); reason is required",
     "db: test reads the database directly to verify state",
