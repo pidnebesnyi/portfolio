@@ -36,9 +36,7 @@ REQUIREMENTS: dict[str, Requirement] = {
     "AUTH-LOGIN": Requirement(40, "Login with a password, and a second factor for admins"),
     "MERCH-CREATE": Requirement(41, "An admin creates and lists merchants"),
     "MERCH-DELETE": Requirement(42, "Deleting a merchant removes their data and revokes access"),
-    "EVT-PUBLISH": Requirement(
-        43, "Payment changes are published as events, once, after the commit"
-    ),
+    "EVT-PUBLISH": Requirement(43, "Payment changes are published as events, once each"),
     "OBS-LOG": Requirement(44, "Every request is traceable in a structured log without secrets"),
     "OBS-HEALTH": Requirement(45, "The health endpoint reports whether the database is reachable"),
     "API-CONTRACT": Requirement(

@@ -4,6 +4,7 @@ import allure
 import pytest
 
 from tests.clients.auth_api import AuthApi
+from tests.clients.http import LoggedHttpClient
 from tests.clients.merchants_api import MerchantsApi
 from tests.factories.merchant_factory import MerchantAccount, MerchantFactory
 from tests.utils.allure_links import area, requirement
@@ -71,6 +72,32 @@ def test_merchant_creation_validates_input(
     password = secrets.token_urlsafe(16)[:password_length]
 
     _expect_rejected(admin_api, name, email, password, 422, "validation_error")
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize(
+    ("caller", "status", "code"),
+    [
+        pytest.param("merchant", 403, "forbidden", id="merchant-token"),
+        pytest.param("anonymous", 401, "unauthorized", id="no-token"),
+    ],
+)
+@requirement("MERCH-DELETE")
+@allure.title("Only an admin may delete a merchant: {caller}")
+def test_only_an_admin_may_delete_a_merchant(
+    http: LoggedHttpClient,
+    merchant: MerchantAccount,
+    other_merchant: MerchantAccount,
+    auth_api: AuthApi,
+    caller: str,
+    status: int,
+    code: str,
+) -> None:
+    token = merchant.token if caller == "merchant" else None
+
+    MerchantsApi(http, token).delete(other_merchant.id).expect_error(status, code)
+
+    auth_api.login(other_merchant.email, other_merchant.password).expect(200)  # still there
 
 
 @pytest.mark.regression

@@ -51,14 +51,20 @@ def test_admin_logs_in_with_password_and_totp(
 
 
 @pytest.mark.regression
-@allure.title("A wrong password is rejected without revealing which part was wrong")
-def test_wrong_password_is_rejected_without_revealing_which_part_was_wrong(
-    page: Page, merchant: MerchantAccount
+@pytest.mark.parametrize("wrong_part", ["password", "email"])
+@allure.title("Wrong credentials are rejected without revealing which part was wrong: {wrong_part}")
+def test_wrong_credentials_are_rejected_without_revealing_which_part_was_wrong(
+    page: Page, merchant: MerchantAccount, wrong_part: str
 ) -> None:
+    email, password = merchant.email, merchant.password
+    if wrong_part == "password":
+        password += "x"
+    else:
+        email = f"nobody-{email}"  # no account has this address
     login = LoginPage(page)
     login.open()
 
-    login.log_in(merchant.email, merchant.password + "x")
+    login.log_in(email, password)
 
     login.expect_loaded()
     expect(login.flash_error).to_have_text("Invalid email or password")
