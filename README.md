@@ -83,7 +83,7 @@ needs zero secrets.
 | `tests/contract` | The published OpenAPI document compared with the pinned one in `tests/contract/openapi.json` | 1 (smoke) | PR (`api` job); nightly |
 | `tests/integration` | Payment flow against the WireMock provider stub: decline, error, timeout, two parallel authorizations | 9 (2 smoke) | PR (`api` job); nightly |
 | `tests/db` | SQL invariants (JOIN, GROUP BY / HAVING, window, CTE) on data created through the API; the API's payment list compared with the SQL rows field by field | 7 | PR (`api` job); nightly |
-| `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
+| `tests/ui` | Playwright through page objects; data comes from the API; includes network interception (`page.route`) and computed-style checks; navigation, redirects and who may open which page, list and form edge cases; crafted and repeated form posts over plain HTTP | 70 (6 smoke) | PR (`ui-smoke` job, smoke only); nightly |
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
 | `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |

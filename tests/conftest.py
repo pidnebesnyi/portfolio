@@ -71,9 +71,11 @@ def pytest_configure(config: pytest.Config) -> None:
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Every test belongs to exactly one tier, so -m expressions in CI select what we think,
-    has an Allure title, and (outside tests/unit) traces to a known requirement.
+    has an Allure title, stays a separate test in the report, and (outside tests/unit) traces to a
+    known requirement.
     Tests that change data are marked `destructive`, and skipped on a read-only TARGET_ENV."""
     target_env = config.stash[TARGET_ENV]
+    report_keys: set[tuple[str, ...]] = set()
     for item in items:
         names = (m.name for m in item.iter_markers())
         if is_destructive(getattr(item, "fixturenames", ()), names, item.nodeid):
@@ -89,6 +91,19 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         # The report reads like prose, not function names (allure-pytest's own lookup of the title).
         if not getattr(getattr(item, "obj", None), "__allure_display_name__", None):
             raise pytest.UsageError(f"{item.nodeid} needs an Allure title: add @allure.title(...)")
+        # Allure tells a test's cases apart by their values: a string as it is, the rest by repr.
+        # Cases that look alike there (1050 and "1050") are merged into one test in the report.
+        if callspec := getattr(item, "callspec", None):
+            values = (
+                v if isinstance(v, str) else repr(v) for _, v in sorted(callspec.params.items())
+            )
+            key = (item.nodeid.partition("[")[0], *values)
+            if key in report_keys:
+                raise pytest.UsageError(
+                    f"{item.nodeid}: the Allure report would merge it with another case of this "
+                    "test, make their parameter values differ as text"
+                )
+            report_keys.add(key)
         # The requirement trace (tests/requirements.py); unit tests check tooling, not the product.
         req_ids = {str(m.args[0]) for m in item.iter_markers("requirement")}
         if unknown := sorted(req_ids - REQUIREMENTS.keys()):

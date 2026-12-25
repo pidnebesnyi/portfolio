@@ -2,9 +2,11 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.templating import is_page, ui_error_page
 
 
 class ErrorResponse(BaseModel):
@@ -44,7 +46,11 @@ def install_error_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=exc.status_code, content=exc.body)
 
     @app.exception_handler(StarletteHTTPException)
-    async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def _http_error(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse | HTMLResponse:
+        if is_page(request):
+            return ui_error_page(request, exc.status_code, exc.headers)
         # Framework-level errors (unknown route, wrong method) get the same body shape as ours
         # instead of FastAPI's {"detail": ...}. A malformed JSON body is a validation error (422).
         codes = {400: "bad_request", 404: "not_found", 405: "method_not_allowed"}
@@ -55,7 +61,11 @@ def install_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RequestValidationError)
-    async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    async def _validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse | HTMLResponse:
+        if is_page(request):  # e.g. a file sent where a form expects text
+            return ui_error_page(request, 422)
         for error in exc.errors():
             if error["loc"][0] == "header" and str(error["loc"][1]).lower() == "idempotency-key":
                 # A bad key is a client protocol error (400), not a body validation error.

@@ -211,6 +211,8 @@ subject only because it has one small `fetch` call to exercise.
   browser assertions wait for the condition and return as soon as it holds.
 - Every test carries exactly one tier marker (`smoke` or `regression`), and collection
   fails otherwise, so `-m` expressions select what we think they select.
+- Collection also fails when two cases of one test would share an Allure history id (`1050` and
+  `"1050"` do), so the report cannot silently merge two tests into one.
 
 ## Log checks: structured logs as evidence
 

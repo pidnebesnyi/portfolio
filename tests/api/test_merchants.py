@@ -9,8 +9,6 @@ from tests.factories.merchant_factory import MerchantAccount, MerchantFactory
 from tests.utils.allure_links import area, requirement
 from tests.utils.db import Database
 
-VALID_PASSWORD = secrets.token_urlsafe(12)
-
 pytestmark = area("Merchants (admin)")
 
 
@@ -57,18 +55,21 @@ def test_duplicate_merchant_email_is_a_conflict(
 
 @pytest.mark.regression
 @pytest.mark.parametrize(
-    ("name", "email", "password"),
+    ("name", "email", "password_length"),
     [
-        pytest.param("", "x@lab.test", VALID_PASSWORD, id="empty-name"),
-        pytest.param("n", "not-an-email", VALID_PASSWORD, id="bad-email"),
-        pytest.param("n", "x@lab.test", "short", id="short-password"),
+        pytest.param("", "x@lab.test", 16, id="empty-name"),
+        pytest.param("n", "not-an-email", 16, id="bad-email"),
+        pytest.param("n", "x@lab.test", 5, id="short-password"),
     ],
 )
 @requirement("MERCH-CREATE")
 @allure.title("Merchant creation rejects invalid input: {param_id}")
 def test_merchant_creation_validates_input(
-    admin_api: MerchantsApi, name: str, email: str, password: str
+    admin_api: MerchantsApi, name: str, email: str, password_length: int
 ) -> None:
+    # Generated here, not in parametrize: the report publishes every parameter value.
+    password = secrets.token_urlsafe(16)[:password_length]
+
     _expect_rejected(admin_api, name, email, password, 422, "validation_error")
 
 

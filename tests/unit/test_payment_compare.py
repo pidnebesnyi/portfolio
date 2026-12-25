@@ -68,7 +68,7 @@ def test_ids_compare_equal_in_any_representation() -> None:
 
 
 @allure.title("An amount is whole minor units whether int, Decimal or text")
-@pytest.mark.parametrize("value", [1050, Decimal("1050"), Decimal("1050.00"), "1050"])
+@pytest.mark.parametrize("value", [1050, Decimal("1050"), Decimal("1050.00"), "1050.00"])
 def test_amount_is_an_int_whatever_it_arrives_as(value: int | Decimal | str) -> None:
     result = norm_amount(value)
 
