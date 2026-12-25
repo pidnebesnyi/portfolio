@@ -55,12 +55,14 @@ def _redact_ends(text: str, secret: str) -> str:
 
 
 def redact(text: str) -> str:
+    # Tokens first: the fragment search below would eat the "eyJ" a shortened one is known by.
+    text = _JWT.sub(MASK, text)
     # Longest first: a secret that contains another one is replaced whole.
     for secret in sorted(_secrets, key=len, reverse=True):
         text = text.replace(secret, MASK)
         if _CUT in text:
             text = _redact_ends(text, secret)
-    return _JWT.sub(MASK, text)
+    return text
 
 
 def _redact_bytes(data: bytes) -> bytes:

@@ -40,6 +40,8 @@ def test_redact_replaces_secrets_and_tokens() -> None:
     ids=["in-the-payload", "in-the-header"],
 )
 def test_redact_replaces_a_shortened_token(shortened: str) -> None:
+    redaction.register(JWT)  # as in a run: the client has registered real tokens with that start
+
     assert redaction.redact(f"admin_token = '{shortened}'") == "admin_token = '***'"
 
 
