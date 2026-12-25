@@ -16,8 +16,8 @@ class MerchantAccount:
     id: UUID
     name: str
     email: str
-    password: str
-    token: str
+    password: str = field(repr=False)
+    token: str = field(repr=False)
     api: PaymentsApi
 
 

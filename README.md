@@ -87,7 +87,7 @@ needs zero secrets.
 | `tests/logs` | The app's JSON request log: request ids, domain events, no secrets | 11 (2 smoke) | PR (`api` job); nightly |
 | `tests/events` | Domain events consumed from RabbitMQ: captured, refunded, failed, nothing for rejected requests | 5 (1 smoke) | PR (`api` job); nightly |
 | `tests/bdd` | Business scenarios in Gherkin (`features/*.feature`) that run on the same clients, factories and page objects; one is a browser scenario | 9 | PR (`api` job, all but the browser scenario); nightly |
-| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, the helpers behind page health, font, soft style, polling, API ↔ DB and environment checks, and the agent's hooks | 242 | PR (`api` job); nightly |
+| `tests/unit` | Landing-page builder, Allure suite labels, the OpenAPI checker and coverage matrix, the requirement trace, the helpers behind page health, font, soft style, polling, API ↔ DB, environment and secret masking checks, and the agent's hooks | 242 | PR (`api` job); nightly |
 
 About 514 tests in total (242 of them unit tests), 25 tagged `smoke`. Outside pytest: the Postman collection in
 `postman/` (20 requests, 59 assertions; PR `api` job) and the Locust profile in `load/`.
@@ -158,8 +158,8 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
   read-only. Every test that creates, changes or deletes data carries the `destructive` marker,
   added automatically when its fixtures include `merchant_factory`, `payment_factory` or `admin_api`
   (so also `merchant`, `api`, `merchant_page`, every Gherkin scenario), and is skipped with a stated
-  reason. The HTTP client and the database helper independently refuse any write, except the login
-  and 2FA POSTs, before it leaves the machine (`tests/utils/environment.py`), so an unmarked test
+  reason. Independently, the HTTP client and the browser send no write except the login and 2FA
+  POSTs, and SQL runs on a read-only connection (`tests/utils/environment.py`), so an unmarked test
   cannot change data either.
 - The API smoke also exists as a Postman collection (`postman/`), for manual QA and developers to
   click through. Newman runs it in the PR, so the collection cannot silently go stale; the admin's
@@ -190,7 +190,9 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - Computed-style checks are soft (`tests/utils/soft_checks.py`): a mismatch is recorded with its element, property, expected and actual value and a screenshot of the outlined element, the test goes on, and `verify()` fails it once with every mismatch listed. A test that records mismatches and never verifies fails at teardown.
 - Each wait for a log line or event is one Allure step, `Wait until ...`, with every polling attempt listed in a "Polling attempts" attachment, so a timeout shows what was seen at each try (`tests/utils/waiting.py`).
 - A failed test keeps evidence in Allure: last request and response, last SQL, and for UI tests a
-  screenshot, trace and video. Credentials are masked.
+  screenshot, trace and video. Passwords, tokens and `.env` secrets are replaced by `***` in
+  tracebacks, Allure results and traces (`tests/utils/redaction.py`); tests that type credentials
+  keep no trace or video.
 - UI tests get their data from the API and verify only what the UI shows.
 
 ## How this was built

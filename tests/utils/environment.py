@@ -2,11 +2,13 @@
 
 TARGET_ENV names the environment under test. Staging and production are read-only: nothing that
 creates, changes or deletes data may run against them. Two independent lines of defence enforce it:
-destructive tests are skipped at collection (tests/conftest.py), and the HTTP client and the
-database helper refuse to write, so a test nobody marked still cannot change anything.
+destructive tests are skipped at collection (tests/conftest.py), and the HTTP client, the database
+helper (a read-only connection for queries) and the browser refuse to write, so a test nobody
+marked still cannot change anything.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import Any
 from urllib.parse import urlsplit
 
 # True = production-like, read-only. A new environment must be listed here on purpose.
@@ -27,8 +29,9 @@ DATA_FIXTURES = frozenset({"merchant_factory", "payment_factory", "admin_api"})
 GHERKIN_DIR = "tests/bdd/"
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-# POST endpoints that only check credentials and change nothing: the admin session login.
-NON_MUTATING_POSTS = frozenset({"/auth/login", "/auth/2fa"})
+# POST endpoints that only check credentials and change nothing: the login and second factor of
+# the API and of the browser forms.
+NON_MUTATING_POSTS = frozenset({"/auth/login", "/auth/2fa", "/ui/login", "/ui/2fa"})
 
 
 class ReadOnlyEnvironmentError(RuntimeError):
@@ -76,3 +79,47 @@ def check_write(env: str, what: str) -> None:
     """Raise before a direct database write against a read-only environment."""
     if is_read_only(env):
         raise ReadOnlyEnvironmentError(f"refused {what}: TARGET_ENV={env} is read-only")
+
+
+# Makes the server itself reject every write on the connection, `INSERT ... RETURNING` included.
+READ_ONLY_DB_OPTIONS = "-c default_transaction_read_only=on"
+
+
+def db_connect_options(env: str) -> dict[str, str]:
+    """Extra psycopg.connect() arguments for this environment."""
+    return {"options": READ_ONLY_DB_OPTIONS} if is_read_only(env) else {}
+
+
+def _guarded(send: Callable[..., Any], env: str, method: str | None) -> Callable[..., Any]:
+    def guarded(url_or_request: Any, *args: Any, **kwargs: Any) -> Any:
+        url = getattr(url_or_request, "url", url_or_request)
+        # fetch() takes the method as an argument or from the request it repeats.
+        verb = method or kwargs.get("method") or getattr(url_or_request, "method", "GET")
+        check_request(env, verb, url)
+        return send(url_or_request, *args, **kwargs)
+
+    return guarded
+
+
+def guard_browser(context: Any, env: str) -> list[str]:
+    """On a read-only environment, stop writes from a Playwright browser context: requests of its
+    pages are aborted, `page.request` calls raise. Returns the list the aborted ones land in."""
+    refused: list[str] = []
+    if not is_read_only(env):
+        return refused
+
+    def on_route(route: Any) -> None:
+        try:
+            check_request(env, route.request.method, route.request.url)
+        except ReadOnlyEnvironmentError as error:
+            refused.append(str(error))
+            route.abort()
+        else:
+            route.fallback()
+
+    context.route("**/*", on_route)
+    # page.request is context.request, and its calls do not pass through the route above.
+    for name in ("post", "put", "patch", "delete", "fetch"):
+        method = None if name == "fetch" else name.upper()
+        setattr(context.request, name, _guarded(getattr(context.request, name), env, method))
+    return refused

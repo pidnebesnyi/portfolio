@@ -192,12 +192,18 @@ subject only because it has one small `fetch` call to exercise.
   tests scope every query to the test's own merchant, so they stay valid while other tests run.
 - Credentials are generated per run (`scripts/make_env.sh`, and in CI with masked values). No secret
   is stored in the repository.
+- A failed test publishes what it saw, so credentials are taken out on the way
+  (`tests/utils/redaction.py`): the values from the settings, every password and token the HTTP
+  client masks, and anything shaped like a JWT, in the printed traceback, in everything Allure
+  writes and in Playwright traces. Screenshots and videos are pictures and are not rewritten, so
+  tests that type credentials keep no video. Not covered: a six-digit one-time code (it expires in
+  30 seconds), and a value shorter than 8 characters.
 - Provider behaviour is chosen by the card token on each request, not by a global switch, so
   parallel tests cannot disturb each other.
 - Nearly every test writes data, so the suite is for `local` and `ci`. `TARGET_ENV=staging` or
   `production` turns it read-only: tests using the data-creating fixtures are marked `destructive`
-  at collection and skipped, and the HTTP client and the database helper refuse any write (the
-  login and 2FA POSTs excepted) as a second line of defence. The safe subset is
+  at collection and skipped. As a second line of defence the HTTP client and the browser refuse any
+  write (the login and 2FA POSTs excepted) and SQL runs on a read-only connection. The safe subset is
   `pytest -m "smoke and not destructive"`: health, the pinned OpenAPI contract, the admin login with
   its second factor and the login page styles. It needs `ADMIN_*`, `JWT_SECRET` and `DB_DSN` set (the
   latter is never used by these tests), and creates nothing.

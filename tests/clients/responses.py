@@ -4,6 +4,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from tests.clients.http import response_text
 from tests.models.errors import ErrorBody
 from tests.utils.aaa import api_assert
 
@@ -32,26 +33,26 @@ class ApiResponse[T: BaseModel]:
         """Assert the status and return the validated body."""
         with api_assert(f"status is {status}"):
             assert self.status_code == status, (
-                f"expected HTTP {status}, got {self.status_code}: {self.raw.text}"
+                f"expected HTTP {status}, got {self.status_code}: {response_text(self.raw)}"
             )
             assert self.data is not None, (
-                f"HTTP {status} response has no body model: {self.raw.text}"
+                f"HTTP {status} response has no body model: {response_text(self.raw)}"
             )
         return self.data
 
     def expect_no_content(self, status: int = 204) -> None:
         with api_assert(f"status is {status}"):
             assert self.status_code == status, (
-                f"expected HTTP {status}, got {self.status_code}: {self.raw.text}"
+                f"expected HTTP {status}, got {self.status_code}: {response_text(self.raw)}"
             )
 
     def expect_error(self, status: int, code: str) -> ErrorBody:
         """Assert status and machine-readable error code, return the error body."""
         with api_assert(f"status is {status} with error code {code}"):
             assert self.status_code == status, (
-                f"expected HTTP {status}, got {self.status_code}: {self.raw.text}"
+                f"expected HTTP {status}, got {self.status_code}: {response_text(self.raw)}"
             )
-            assert self.error is not None, f"no error body: {self.raw.text}"
+            assert self.error is not None, f"no error body: {response_text(self.raw)}"
             assert self.error.code == code, f"expected error code {code!r}, got {self.error.code!r}"
         return self.error
 
@@ -68,7 +69,7 @@ def parse[T: BaseModel](raw: httpx.Response, model: type[T] | None) -> ApiRespon
         return ApiResponse(raw, data=model.model_validate_json(raw.content))
     except ValidationError as exc:
         raise AssertionError(
-            f"HTTP {status} body violates the response model: {exc}\nbody: {raw.text}"
+            f"HTTP {status} body violates the response model: {exc}\nbody: {response_text(raw)}"
         ) from exc
 
 

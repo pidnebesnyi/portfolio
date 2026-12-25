@@ -11,7 +11,7 @@ from psycopg.rows import dict_row
 
 from tests.clients.http import mask_json
 from tests.utils import evidence
-from tests.utils.environment import check_write
+from tests.utils.environment import check_write, db_connect_options
 
 # A result longer than this is cut in the attachment only (the test still sees every row).
 MAX_ATTACHED_ROWS = 50
@@ -34,7 +34,12 @@ class Database:
                 allure.attach(
                     repr(params), name="params", attachment_type=allure.attachment_type.TEXT
                 )
-            with psycopg.connect(self._dsn, row_factory=dict_row, autocommit=True) as conn:
+            with psycopg.connect(
+                self._dsn,
+                row_factory=dict_row,
+                autocommit=True,
+                **db_connect_options(self._target_env),
+            ) as conn:
                 rows = conn.execute(sql, params).fetchall()
             result = json.dumps(mask_json(rows[:MAX_ATTACHED_ROWS]), indent=2, default=str)
             allure.attach(

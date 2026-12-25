@@ -16,6 +16,7 @@ from tests.clients.ui import UiClient
 from tests.config import Settings
 from tests.factories.merchant_factory import MerchantAccount
 from tests.utils import ui_steps
+from tests.utils.environment import guard_browser
 from tests.utils.soft_checks import StyleCollector
 
 SESSION_COOKIE = "session"
@@ -54,6 +55,15 @@ def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]
         "timezone_id": "UTC",
         "viewport": {"width": 1280, "height": 800},
     }
+
+
+@pytest.fixture
+def context(context: BrowserContext, settings: Settings) -> Iterator[BrowserContext]:
+    """On a read-only TARGET_ENV the browser cannot write either; a test that tried fails."""
+    refused = guard_browser(context, settings.target_env)
+    yield context
+    if refused:
+        pytest.fail("\n".join(refused), pytrace=False)
 
 
 def start_session(context: BrowserContext, settings: Settings, token: str) -> None:

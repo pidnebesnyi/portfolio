@@ -21,8 +21,8 @@ from tests.utils import api_coverage, evidence
 from tests.utils.aaa import request_title
 from tests.utils.environment import check_request
 from tests.utils.openapi import OpenApiContract
+from tests.utils.redaction import MASK, register
 
-MASK = "***"
 SENSITIVE_JSON_KEYS = frozenset(
     {
         "password",
@@ -40,9 +40,14 @@ RESPONSE_SENSITIVE_JSON_KEYS = SENSITIVE_JSON_KEYS - {"code"}
 SENSITIVE_HEADERS = frozenset({"authorization"})
 
 
+def _mask(value: Any) -> str:
+    register(value)  # so the same value is also masked in tracebacks, parameters and traces
+    return MASK
+
+
 def mask_json(value: Any, keys: frozenset[str] = SENSITIVE_JSON_KEYS) -> Any:
     if isinstance(value, dict):
-        return {k: MASK if k in keys else mask_json(v, keys) for k, v in value.items()}
+        return {k: _mask(v) if k in keys else mask_json(v, keys) for k, v in value.items()}
     if isinstance(value, list):
         return [mask_json(v, keys) for v in value]
     return value
@@ -66,6 +71,11 @@ def _body(content: bytes, keys: frozenset[str] = SENSITIVE_JSON_KEYS) -> Any:
         return mask_json(json.loads(content), keys)
     except ValueError:
         return content.decode(errors="replace")
+
+
+def response_text(response: httpx.Response) -> str:
+    """The response body as it may be shown in a failure message."""
+    return _pretty(_body(response.content, RESPONSE_SENSITIVE_JSON_KEYS))
 
 
 def _check_contract(
