@@ -7,8 +7,10 @@
 # they publish gh-pages:/report/, run scripts/build_site.py, which writes the report's numbers
 # into the landing page, and publish ONLY site-build/ (index.html, style.css, api-coverage.html,
 # cv.pdf if present) to the gh-pages ROOT. A manual run without `publish` leaves gh-pages
-# untouched. Every publish here uses keep_files: true, so it adds or overwrites just the files it
-# ships and cannot remove /report/ or /load/ (the load workflow owns the latter).
+# untouched. The /report/ publish replaces that folder (keep_files: false), so only the latest
+# report is kept and earlier runs live on in its trend history. The root publish uses
+# keep_files: true: it adds or overwrites just the files it ships and cannot remove /report/ or
+# /load/ (the load workflow owns the latter).
 # Nothing here needs repository secrets: the tests job generates throwaway credentials. Not a
 # merge gate; a red night shows in the report.
 name: Nightly
@@ -177,7 +179,9 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }} # the built-in per-run token, not a stored secret
           publish_dir: allure-report
           destination_dir: report
-          keep_files: true # other workflows publish /load/; never wipe the branch
+          # Clears report/ only, never /load/ or the root. Keeping the old files grew the site by
+          # about 10 MB a night towards the 1 GB limit of GitHub Pages.
+          keep_files: false
           user_name: github-actions[bot]
           user_email: 41898282+github-actions[bot]@users.noreply.github.com
           commit_message: "docs(report): nightly #${{ github.run_number }}"
