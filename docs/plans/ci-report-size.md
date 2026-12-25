@@ -15,6 +15,10 @@ GitHub Pages limit of 1 GB, and no History tab link leads to a removed page.
   `report/`. `/load/` and the root files stay.
 - Allure 2.32.0 writes a `reportUrl` per earlier run into `history/`, taken from `executor.json`.
   The History tab links to it; without it the same row is plain text (status and time).
+- peaceiris clears the folder with `git rm`, which takes more than 20 minutes of CPU on the
+  327,000 files of 2026-12-24 (measured on a laptop). The `report` job has a 15 minute timeout, so
+  gh-pages is cleaned once by hand before the merge. After that a publish removes only one report's
+  files (about 4,400, a few seconds).
 - Node 20 is past its end of life; it only installs the Allure CLI.
 
 ## Assumptions and open questions
@@ -28,6 +32,9 @@ GitHub Pages limit of 1 GB, and no History tab link leads to a removed page.
 
 ## Stages
 
+0. **One-off cleanup, before the merge**: one normal commit on gh-pages (no force push) that
+   leaves the latest nightly report in `report/`, without `reportUrl`, and does not touch the root
+   or `/load/`.
 1. **Publish**: `keep_files: false` on the `/report/` step, comments corrected.
    Files: `.github/workflows/nightly.yml`.
 2. **History links**: no `reportUrl` in `executor.json`, strip it from the restored history.
@@ -40,6 +47,10 @@ GitHub Pages limit of 1 GB, and no History tab link leads to a removed page.
 
 ## Risks
 
+- Merged without the cleanup, every nightly would time out in the publish step. Merge only after
+  the cleanup commit is on gh-pages.
+- A nightly or load run between preparing and pushing the cleanup makes the push a rejected
+  non-fast-forward: prepare the commit again on the new tip.
 - A workflow change is not covered by PR checks: it is simulated locally (restore, generate,
   publish into a copy of gh-pages), and the first nightly after the merge is checked by hand.
 
