@@ -58,6 +58,26 @@ lint = load("lint_after_write")
         'printf "%s" "${ADMIN_TOTP_SECRET}"',
         "printenv",
         "env",
+        'git push origin "main"',
+        "git push origin 'HEAD:main'",
+        "git push origin HEAD:refs/heads/main",
+        "git push origin main&&git status",
+        "git push origin main;git status",
+        "git push -uf origin docs/agent-workflow",
+        "git push origin docs/agent-workflow -fu",
+        "git -C ../other push --force",
+        "git -c push.default=current push -f",
+        "git -C ../other push origin main",
+        "git push --mirror",
+        'rm -rf "$HOME"',
+        "rm -rf ${HOME}",
+        'cat ".env"',
+        "cat '.env'",
+        "grep PASSWORD .env",
+        "grep -e PASSWORD ./.env",
+        "sed -n p .env",
+        "docker compose config",
+        "docker compose -f docker-compose.yml config --format json",
     ],
 )
 def test_guard_refuses_destructive_and_secret_commands(command: str) -> None:
@@ -81,9 +101,34 @@ def test_guard_refuses_destructive_and_secret_commands(command: str) -> None:
         "scripts/make_env.sh --force",
         "env TARGET_ENV=staging pytest -m smoke",
         "docker compose run --rm tests pytest -n auto",
+        "git commit -m 'docs: never git push origin \"main\" by hand'",
+        "grep -r .env docs",
+        "sed -n p .env.example",
+        "docker compose config --services",
     ],
 )
 def test_guard_lets_ordinary_commands_through(command: str) -> None:
+    assert guard.check(command) is None
+
+
+@allure.title("On main, a push that names no other branch is refused: {command}")
+@pytest.mark.parametrize(
+    "command",
+    ["git push", "git push origin", "git push origin HEAD", "git push -u origin HEAD 2>&1"],
+)
+def test_guard_refuses_a_plain_push_on_main(command: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(guard, "current_branch", lambda root: "main")  # no git in the test image
+
+    assert guard.check(command) is not None
+
+
+@allure.title("On another branch a plain push goes through: {command}")
+@pytest.mark.parametrize("command", ["git push", "git push origin HEAD"])
+def test_guard_lets_a_plain_push_through_elsewhere(
+    command: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(guard, "current_branch", lambda root: "docs/agent-workflow")
+
     assert guard.check(command) is None
 
 
