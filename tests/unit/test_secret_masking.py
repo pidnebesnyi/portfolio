@@ -43,6 +43,14 @@ def test_redact_replaces_a_shortened_token(shortened: str) -> None:
     assert redaction.redact(f"admin_token = '{shortened}'") == "admin_token = '***'"
 
 
+@allure.title("The two ends of a secret pytest shortened in an assertion are replaced")
+def test_redact_replaces_the_ends_of_a_shortened_secret() -> None:
+    redaction.register(SECRET)
+    shortened = f"assert '{SECRET[:9]}...{SECRET[-8:]}' == 'x'"
+
+    assert redaction.redact(shortened) == "assert '***...***' == 'x'"
+
+
 @allure.title("A short value is not registered, so ordinary text is not masked")
 def test_short_values_are_not_registered() -> None:
     redaction.register("short")

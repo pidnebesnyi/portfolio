@@ -25,6 +25,10 @@ MIN_SECRET_LENGTH = 8
 # The dots also cover a token pytest shortened with "..." in the middle.
 _JWT = re.compile(r"eyJ[\w-]{2,}\.[\w.-]*")
 
+# pytest shortens a long value to its two ends around this; an end this long is worth hiding.
+_CUT = "..."
+MIN_FRAGMENT_LENGTH = 4
+
 _secrets: set[str] = set()
 
 
@@ -37,10 +41,25 @@ def register_url_password(url: str) -> None:
     register(urlsplit(url).password)
 
 
+def _redact_ends(text: str, secret: str) -> str:
+    """Mask the start of `secret` left before a cut and its end left after one."""
+    parts = text.split(_CUT)
+    lengths = range(len(secret) - 1, MIN_FRAGMENT_LENGTH - 1, -1)
+    for index in range(len(parts) - 1):
+        before, after = parts[index], parts[index + 1]
+        if start := next((n for n in lengths if before.endswith(secret[:n])), 0):
+            parts[index] = before[:-start] + MASK
+        if end := next((n for n in lengths if after.startswith(secret[-n:])), 0):
+            parts[index + 1] = MASK + after[end:]
+    return _CUT.join(parts)
+
+
 def redact(text: str) -> str:
     # Longest first: a secret that contains another one is replaced whole.
     for secret in sorted(_secrets, key=len, reverse=True):
         text = text.replace(secret, MASK)
+        if _CUT in text:
+            text = _redact_ends(text, secret)
     return _JWT.sub(MASK, text)
 
 
