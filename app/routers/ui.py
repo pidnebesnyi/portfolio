@@ -6,8 +6,7 @@ Flash messages travel in a one-shot cookie across the post/redirect/get round tr
 """
 
 import uuid
-from datetime import UTC, date, datetime, time, timedelta
-from pathlib import Path
+from datetime import UTC, date, datetime, time
 from typing import Annotated
 from urllib.parse import quote, unquote
 from uuid import UUID
@@ -15,8 +14,8 @@ from uuid import UUID
 import pyotp
 from fastapi import APIRouter, Cookie, Depends, Form, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from pydantic import ValidationError
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import request_log
@@ -24,7 +23,7 @@ from app.config import get_settings
 from app.db import Merchant, User, get_session
 from app.errors import ApiError
 from app.routers import auth, payments
-from app.schemas import Currency, PaymentCreate, RefundCreate
+from app.schemas import MAX_AMOUNT, Currency, PaymentCreate, RefundCreate
 from app.security import (
     Principal,
     create_access_token,
@@ -34,15 +33,30 @@ from app.security import (
     verify_password,
 )
 from app.state_machine import PaymentStatus
+from app.templating import keep_out_of_cache, templates
 
 router = APIRouter(prefix="/ui", include_in_schema=False)
-templates = Jinja2Templates(directory=Path(__file__).resolve().parent.parent / "templates")
-templates.env.filters["money"] = lambda minor: f"{minor / 100:.2f}"
-
 SESSION_COOKIE = "session"
 MFA_COOKIE = "mfa"
 FLASH_COOKIE = "flash"
 REFUNDABLE = {PaymentStatus.CAPTURED.value, PaymentStatus.PARTIALLY_REFUNDED.value}
+ADMIN_LIST_LIMIT = 50
+NEW_PAYMENT_DEFAULTS = {
+    "amount": "",
+    "currency": Currency.UAH.value,
+    "description": "",
+    "card_token": "tok_success",
+}
+# One message per field, so a refused form says what to correct.
+FIELD_ERRORS = {
+    "amount": (
+        f"Amount must be a whole number of minor units from 1 to {MAX_AMOUNT}, "
+        "such as 1050 for 10.50"
+    ),
+    "currency": "Currency must be one of " + ", ".join(c.value for c in Currency),
+    "description": "Description must be at most 255 characters",
+    "card_token": "Card token must be 1 to 64 characters, not only spaces",
+}
 
 
 def _redirect(url: str, flash: tuple[str, str] | None = None) -> RedirectResponse:
@@ -55,18 +69,24 @@ def _redirect(url: str, flash: tuple[str, str] | None = None) -> RedirectRespons
 
 
 def _render(
-    request: Request, name: str, principal: Principal | None = None, **context: object
+    request: Request,
+    name: str,
+    principal: Principal | None = None,
+    error: str | None = None,
+    **context: object,
 ) -> HTMLResponse:
+    """`error` is a message about this very request; otherwise the flash cookie is shown."""
     flash = None
     if raw := request.cookies.get(FLASH_COOKIE):
         level, _, text = unquote(raw).partition("|")
         flash = {"level": level, "text": text}
+    shown = {"level": "error", "text": error} if error else flash
     page = templates.TemplateResponse(
-        request, name, {"principal": principal, "flash": flash, **context}
+        request, name, {"principal": principal, "flash": shown, **context}
     )
     if flash:
         page.delete_cookie(FLASH_COOKIE, path="/ui")
-    return page
+    return keep_out_of_cache(page)
 
 
 def _deny(principal: Principal | None) -> RedirectResponse:
@@ -105,6 +125,29 @@ def current_principal(
     return principal
 
 
+def _uuid_or_none(value: str) -> UUID | None:
+    try:
+        return UUID(value)
+    except ValueError:
+        return None
+
+
+def _minor_units(text: str) -> int:
+    """ASCII digits only: int() alone also takes "1_000", "+5" and other scripts' digits."""
+    digits = text.strip()
+    if not (digits.isascii() and digits.isdigit()):
+        raise ValueError("not a whole number of minor units")
+    return int(digits)
+
+
+def _user_by_email(db: Session, email: str) -> User | None:
+    if "\x00" in email:  # Postgres text cannot hold NUL, so nobody has such an email
+        return None
+
+    # Emails are stored in lower case, and the API looks them up the same way.
+    return db.scalar(select(User).where(User.email == email.lower()))
+
+
 # --- login / 2fa -----------------------------------------------------------------------------
 
 
@@ -115,11 +158,11 @@ def login_page(request: Request) -> HTMLResponse:
 
 @router.post("/login")
 def login(
-    email: Annotated[str, Form()],
-    password: Annotated[str, Form()],
+    email: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
     db: Session = Depends(get_session),
 ) -> RedirectResponse:
-    user = db.scalar(select(User).where(User.email == email))
+    user = _user_by_email(db, email)
     if user is None:
         verify_password(password, auth.dummy_hash())  # same timing as a wrong password
         return _redirect("/ui/login", ("error", "Invalid email or password"))
@@ -150,7 +193,7 @@ def two_factor_page(request: Request) -> Response:
 
 @router.post("/2fa")
 def two_factor(
-    code: Annotated[str, Form()],
+    code: Annotated[str, Form()] = "",
     mfa_cookie: Annotated[str | None, Cookie(alias=MFA_COOKIE)] = None,
     db: Session = Depends(get_session),
 ) -> RedirectResponse:
@@ -190,9 +233,7 @@ def _day_bound(value: str, *, end: bool) -> datetime | None:
     except ValueError:
         return None
     if end:
-        return (
-            datetime.combine(day + timedelta(days=1), time.min, tzinfo=UTC) - timedelta.resolution
-        )
+        return datetime.combine(day, time.max, tzinfo=UTC)
     return datetime.combine(day, time.min, tzinfo=UTC)
 
 
@@ -220,8 +261,16 @@ def payments_page(
     if principal is None:
         return _redirect("/ui/login")
     if principal.role == "admin":
-        merchants = db.scalars(select(Merchant).order_by(Merchant.created_at.desc()).limit(50))
-        return _render(request, "admin.html", principal, merchants=list(merchants))
+        newest = select(Merchant).order_by(Merchant.created_at.desc()).limit(ADMIN_LIST_LIMIT)
+        merchants = list(db.scalars(newest))
+        total = db.scalar(select(func.count()).select_from(Merchant)) or 0
+        return _render(
+            request,
+            "admin.html",
+            principal,
+            merchants=merchants,
+            truncated=total > len(merchants),
+        )
     page = payments.list_payments(
         status=_status_or_none(status),
         created_from=_day_bound(created_from, end=False),
@@ -241,6 +290,24 @@ def payments_page(
     )
 
 
+def _new_payment_form(
+    request: Request,
+    principal: Principal,
+    values: dict[str, str],
+    idempotency_key: str,
+    error: str | None = None,
+) -> HTMLResponse:
+    return _render(
+        request,
+        "payment_new.html",
+        principal,
+        error=error,
+        currencies=[c.value for c in Currency],
+        values=values,
+        idempotency_key=idempotency_key,
+    )
+
+
 @router.get("/payments/new", response_class=HTMLResponse)
 def new_payment_page(
     request: Request, principal: Principal | None = Depends(current_principal)
@@ -248,57 +315,71 @@ def new_payment_page(
     if principal is None or principal.role == "admin":
         return _deny(principal)
     # One key per rendered form: a double click or a resubmit replays instead of paying twice.
-    return _render(
-        request,
-        "payment_new.html",
-        principal,
-        currencies=[c.value for c in Currency],
-        idempotency_key=str(uuid.uuid4()),
-    )
+    return _new_payment_form(request, principal, NEW_PAYMENT_DEFAULTS, str(uuid.uuid4()))
 
 
 @router.post("/payments/new")
 def create_payment(
-    amount: Annotated[str, Form()],
-    currency: Annotated[str, Form()],
-    card_token: Annotated[str, Form()],
-    idempotency_key: Annotated[str, Form()],
+    request: Request,
+    amount: Annotated[str, Form()] = "",
+    currency: Annotated[str, Form()] = "",
+    card_token: Annotated[str, Form()] = "",
+    idempotency_key: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     principal: Principal | None = Depends(current_principal),
     db: Session = Depends(get_session),
-) -> RedirectResponse:
+) -> Response:
     if principal is None or principal.role == "admin":
         return _deny(principal)
+    values = {
+        "amount": amount,
+        "currency": currency,
+        "description": description,
+        "card_token": card_token,
+    }
+
+    def refused(error: str, key: str) -> HTMLResponse:
+        """The form again, with what was typed. The key stays while nothing is stored under it."""
+        return _new_payment_form(request, principal, values, key, error)
+
+    # The API's limits for its Idempotency-Key header, plus the NUL that Postgres cannot store.
+    if not 1 <= len(idempotency_key) <= 255 or "\x00" in idempotency_key:
+        return refused("Check the amount, currency and card token", str(uuid.uuid4()))
     try:
-        body = PaymentCreate.model_validate(
-            {
-                "amount": int(amount),
-                "currency": currency,
-                "description": description,
-                "card_token": card_token,
-            }
-        )
+        body = PaymentCreate.model_validate({**values, "amount": _minor_units(amount)})
+    except ValidationError as exc:
+        return refused(FIELD_ERRORS[str(exc.errors()[0]["loc"][0])], idempotency_key)
+    except ValueError:
+        return refused(FIELD_ERRORS["amount"], idempotency_key)
+    try:
         payment = payments.create_payment(
             body, Response(), idempotency_key, principal=principal, session=db
         )
-    except (ValueError, ApiError):
-        return _redirect("/ui/payments/new", ("error", "Check the amount, currency and card token"))
+    except ApiError:  # the key already made a payment with other values
+        return refused(
+            "This form was already used for a payment. Check the list, then submit again "
+            "to create another one.",
+            str(uuid.uuid4()),
+        )
     return _redirect(f"/ui/payments/{payment.id}", ("success", "Payment created"))
 
 
 @router.get("/payments/{payment_id}", response_class=HTMLResponse)
 def payment_page(
     request: Request,
-    payment_id: UUID,
+    payment_id: str,
     principal: Principal | None = Depends(current_principal),
     db: Session = Depends(get_session),
 ) -> Response:
     if principal is None or principal.role == "admin":
         return _deny(principal)
+    not_found = _redirect("/ui/payments", ("error", "Payment not found"))
+    if (parsed := _uuid_or_none(payment_id)) is None:
+        return not_found
     try:
-        payment = payments.get_payment(payment_id, principal=principal, session=db)
+        payment = payments.get_payment(parsed, principal=principal, session=db)
     except ApiError:
-        return _redirect("/ui/payments", ("error", "Payment not found"))
+        return not_found
     return _render(
         request,
         "payment_detail.html",
@@ -311,15 +392,19 @@ def payment_page(
 
 @router.get("/payments/{payment_id}/status")
 def payment_status(
-    payment_id: UUID,
+    payment_id: str,
     principal: Principal | None = Depends(current_principal),
     db: Session = Depends(get_session),
 ) -> JSONResponse:
     """The one JSON endpoint of the UI: the page's "Refresh status" button fetches it."""
     if principal is None or principal.role == "admin":
         return JSONResponse({"code": "unauthorized"}, status_code=401)
+    if (parsed := _uuid_or_none(payment_id)) is None:
+        return JSONResponse(
+            {"code": "payment_not_found", "message": "Payment not found"}, status_code=404
+        )
     try:
-        payment = payments.get_payment(payment_id, principal=principal, session=db)
+        payment = payments.get_payment(parsed, principal=principal, session=db)
     except ApiError as exc:
         return JSONResponse(exc.body, status_code=exc.status_code)
     return JSONResponse({"status": payment.status})
@@ -327,19 +412,35 @@ def payment_status(
 
 @router.post("/payments/{payment_id}/refund")
 def refund(
-    payment_id: UUID,
-    amount: Annotated[str, Form()],
+    payment_id: str,
+    amount: Annotated[str, Form()] = "",
+    refunded_amount: Annotated[str, Form()] = "",
     principal: Principal | None = Depends(current_principal),
     db: Session = Depends(get_session),
 ) -> RedirectResponse:
     if principal is None or principal.role == "admin":
         return _deny(principal)
-    target = f"/ui/payments/{payment_id}"
+    if (parsed := _uuid_or_none(payment_id)) is None:
+        return _redirect("/ui/payments", ("error", "Payment not found"))
+    target = f"/ui/payments/{parsed}"
+    assert principal.merchant_id is not None  # a merchant always has one
     try:
-        body = RefundCreate.model_validate({"amount": int(amount)})
-        payments.refund_payment(payment_id, body, principal=principal, session=db)
+        body = RefundCreate.model_validate({"amount": _minor_units(amount)})
+        # The row stays locked until the refund commits, so of two posts of one rendered form
+        # the second reads the new refunded amount and is turned away.
+        payment = payments._get_for_update(db, parsed, principal.merchant_id)
+        if refunded_amount != str(payment.refunded_amount):
+            db.rollback()  # nothing to write: let the next request have the row
+            reason = (
+                "The payment has changed since this page was opened."
+                if refunded_amount
+                else "The refund form was incomplete."
+            )
+            return _redirect(target, ("error", f"{reason} Check the amount and try again."))
+        payments.refund_payment(parsed, body, principal=principal, session=db)
     except ValueError:
         return _redirect(target, ("error", "Enter the refund amount in minor units"))
     except ApiError as exc:
+        db.rollback()  # a refused refund still holds the row lock
         return _redirect(target, ("error", exc.body["message"] or exc.body["code"]))
     return _redirect(target, ("success", "Refund created"))
