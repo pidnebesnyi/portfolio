@@ -13,6 +13,7 @@
 <div class="flash flash-error" role="alert" data-testid="refresh-error" hidden>Could not refresh the status</div>
 {% if refundable %}
 <form method="post" action="/ui/payments/{{ payment.id }}/refund" data-testid="refund-form">
+  <input type="hidden" name="refunded_amount" value="{{ payment.refunded_amount }}">
   <label>Refund amount (minor units, up to {{ remaining }}) <input name="amount" required inputmode="numeric" data-testid="refund-amount"></label>
   <button type="submit" data-testid="refund-submit">Refund</button>
 </form>
@@ -39,6 +40,15 @@
         button.textContent = "Refresh status";
       }
     });
+  })();
+  // One submit per click: a second click on a slow server must not send the refund again.
+  (() => {
+    const form = document.querySelector('[data-testid="refund-form"]');
+    if (!form) return;
+    const submit = form.querySelector('[data-testid="refund-submit"]');
+    form.addEventListener("submit", () => { submit.disabled = true; });
+    // A page restored from the back/forward cache comes back as it was left.
+    window.addEventListener("pageshow", () => { submit.disabled = false; });
   })();
 </script>
 {% endblock %}

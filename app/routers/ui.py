@@ -329,17 +329,31 @@ def payment_status(
 def refund(
     payment_id: UUID,
     amount: Annotated[str, Form()],
+    refunded_amount: Annotated[str, Form()] = "",
     principal: Principal | None = Depends(current_principal),
     db: Session = Depends(get_session),
 ) -> RedirectResponse:
     if principal is None or principal.role == "admin":
         return _deny(principal)
     target = f"/ui/payments/{payment_id}"
+    assert principal.merchant_id is not None  # a merchant always has one
     try:
         body = RefundCreate.model_validate({"amount": int(amount)})
+        # The row stays locked until the refund commits, so of two posts of one rendered form
+        # the second reads the new refunded amount and is turned away.
+        payment = payments._get_for_update(db, payment_id, principal.merchant_id)
+        if refunded_amount != str(payment.refunded_amount):
+            db.rollback()  # nothing to write: let the next request have the row
+            reason = (
+                "The payment has changed since this page was opened."
+                if refunded_amount
+                else "The refund form was incomplete."
+            )
+            return _redirect(target, ("error", f"{reason} Check the amount and try again."))
         payments.refund_payment(payment_id, body, principal=principal, session=db)
     except ValueError:
         return _redirect(target, ("error", "Enter the refund amount in minor units"))
     except ApiError as exc:
+        db.rollback()  # a refused refund still holds the row lock
         return _redirect(target, ("error", exc.body["message"] or exc.body["code"]))
     return _redirect(target, ("success", "Refund created"))
