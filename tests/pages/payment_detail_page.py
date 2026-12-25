@@ -24,6 +24,7 @@ class PaymentDetailPage(BasePage):
         self.refund_unavailable = page.get_by_test_id("refund-unavailable")
         self.refresh_button = page.get_by_test_id("refresh-status")
         self.refresh_error = page.get_by_test_id("refresh-error")
+        self.status_changed = page.get_by_test_id("status-changed")
 
     def expect_loaded(self) -> None:
         expect(self.page).to_have_url(re.compile(r"/ui/payments/[0-9a-f-]{36}$"))

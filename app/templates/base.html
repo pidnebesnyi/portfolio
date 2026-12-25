@@ -16,6 +16,11 @@
     label { display: block; margin: .5rem 0; }
     table { border-collapse: collapse; width: 100%; }
     th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #eee; }
+    /* long unbroken text (a description, a merchant name) wraps instead of widening the page */
+    dd, td.text { overflow-wrap: anywhere; }
+    td.text { min-width: 8rem; }
+    /* a table too wide for a phone scrolls inside the content, not the whole page */
+    main { overflow-x: auto; }
     .flash { padding: .5rem; margin: 1rem 0; border: 1px solid; }
     .flash-success { border-color: #2a7; }
     .flash-error { border-color: #c33; }
