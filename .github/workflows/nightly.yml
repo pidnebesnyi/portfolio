@@ -159,7 +159,7 @@ jobs:
           JSON
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Build the Allure report
         # Java 17 is preinstalled on ubuntu-latest, which is all the Allure CLI needs.
         run: |
