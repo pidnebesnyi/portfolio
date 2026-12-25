@@ -121,8 +121,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write # peaceiris pushes to the gh-pages branch; this is the only job that may
-    env:
-      REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/report/
     steps:
       - uses: actions/checkout@v7 # the landing template and scripts/build_site.py
       - name: Download the run's results
@@ -143,6 +141,12 @@ jobs:
           mkdir -p allure-results # missing when the download above found no artifact
           if [ -d gh-pages/report/history ]; then
             cp -r gh-pages/report/history allure-results/history
+            # Only the latest report is published, so links to earlier ones would be dead.
+            # Without reportUrl the History tab shows an earlier run as plain text.
+            for file in allure-results/history/*.json; do
+              jq -c 'walk(if type == "object" then del(.reportUrl) else . end)' "$file" > "$file.tmp"
+              mv "$file.tmp" "$file"
+            done
           fi
           cat > allure-results/executor.json <<JSON
           {
@@ -150,8 +154,7 @@ jobs:
             "type": "github",
             "buildOrder": ${{ github.run_number }},
             "buildName": "Nightly #${{ github.run_number }}",
-            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
-            "reportUrl": "${REPORT_URL}"
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           }
           JSON
       - uses: actions/setup-node@v7
