@@ -20,18 +20,20 @@ Role = Literal["merchant", "admin"]
 _bearer = HTTPBearer(auto_error=False, description="JWT from /auth/login (or /auth/2fa for admins)")
 
 
-def _pw_bytes(password: str) -> bytes:
-    # bcrypt only looks at the first 72 bytes (and bcrypt 5 raises on longer input).
-    return password.encode()[:72]
+# bcrypt reads only this much of a password (bcrypt 5 raises on longer input).
+MAX_PASSWORD_BYTES = 72
 
 
 def hash_password(password: str) -> str:
     rounds = get_settings().bcrypt_rounds
-    return bcrypt.hashpw(_pw_bytes(password), bcrypt.gensalt(rounds)).decode()
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds)).decode()
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(_pw_bytes(password), password_hash.encode())
+    encoded = password.encode()
+    # A longer password is refused, not cut; it still pays for one check, like any wrong one.
+    matches = bcrypt.checkpw(encoded[:MAX_PASSWORD_BYTES], password_hash.encode())
+    return matches and len(encoded) <= MAX_PASSWORD_BYTES
 
 
 def _encode(claims: dict[str, Any], ttl_s: int) -> str:
@@ -91,6 +93,12 @@ def _principal(credentials: HTTPAuthorizationCredentials | None) -> Principal:
     return principal_from_token(credentials.credentials)
 
 
+def ensure_merchant_exists(session: Session, merchant_id: UUID) -> None:
+    """A token can outlive its merchant (test cleanup deletes merchants): unauthenticated."""
+    if session.scalar(select(Merchant.id).where(Merchant.id == merchant_id)) is None:
+        raise ApiError(401, "invalid_token", "Merchant no longer exists")
+
+
 def require_merchant(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     session: Session = Depends(get_session),
@@ -98,9 +106,7 @@ def require_merchant(
     principal = _principal(credentials)
     if principal.role != "merchant" or principal.merchant_id is None:
         raise ApiError(403, "forbidden", "Merchant role required")
-    # A token can outlive its merchant (test cleanup deletes merchants): unauthenticated.
-    if session.scalar(select(Merchant.id).where(Merchant.id == principal.merchant_id)) is None:
-        raise ApiError(401, "invalid_token", "Merchant no longer exists")
+    ensure_merchant_exists(session, principal.merchant_id)
     request_log.bind(merchant_id=principal.merchant_id)
     return principal
 

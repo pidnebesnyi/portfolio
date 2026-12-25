@@ -5,7 +5,10 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field
 
+from app.security import MAX_PASSWORD_BYTES
 from app.state_machine import PaymentStatus
+
+MAX_EMAIL_LENGTH = 255
 
 
 def _no_nul(value: str) -> str:
@@ -15,7 +18,30 @@ def _no_nul(value: str) -> str:
     return value
 
 
+def _not_blank(value: str) -> str:
+    if not value.strip():
+        raise ValueError("Must not be blank")
+    return value
+
+
+def _lower_email(value: str) -> str:
+    lowered = value.lower()
+    # Lower case can be longer than what was typed ("İ" becomes two characters), and the
+    # declared limit is checked against the typed text only.
+    if len(lowered) > MAX_EMAIL_LENGTH:
+        raise ValueError(f"Email is longer than {MAX_EMAIL_LENGTH} characters in lower case")
+    return lowered
+
+
+def _fits_bcrypt(value: str) -> str:
+    if len(value.encode()) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"Password is longer than {MAX_PASSWORD_BYTES} bytes")
+    return value
+
+
 Text = Annotated[str, AfterValidator(_no_nul)]
+# One account per address, whatever the case it is typed in: stored and looked up in lower case.
+Email = Annotated[Text, AfterValidator(_lower_email)]
 
 
 class Currency(StrEnum):
@@ -28,7 +54,7 @@ class Currency(StrEnum):
 
 
 class LoginRequest(BaseModel):
-    email: Text = Field(min_length=1, max_length=255)
+    email: Email = Field(min_length=1, max_length=MAX_EMAIL_LENGTH)
     password: Text = Field(min_length=1, max_length=128)
 
 
@@ -55,9 +81,9 @@ class TokenResponse(BaseModel):
 
 
 class MerchantCreate(BaseModel):
-    name: Text = Field(min_length=1, max_length=100)
-    email: Text = Field(min_length=3, max_length=255, pattern=r"^[^@\s]+@[^@\s]+$")
-    password: Text = Field(min_length=8, max_length=72)
+    name: Annotated[Text, AfterValidator(_not_blank)] = Field(min_length=1, max_length=100)
+    email: Email = Field(min_length=3, max_length=MAX_EMAIL_LENGTH, pattern=r"^[^@\s]+@[^@\s]+$")
+    password: Annotated[Text, AfterValidator(_fits_bcrypt)] = Field(min_length=8, max_length=72)
 
 
 class MerchantOut(BaseModel):
@@ -78,7 +104,7 @@ class PaymentCreate(BaseModel):
     )
     currency: Currency
     description: Text = Field(default="", max_length=255)
-    card_token: Text = Field(min_length=1, max_length=64)
+    card_token: Annotated[Text, AfterValidator(_not_blank)] = Field(min_length=1, max_length=64)
 
 
 class PaymentOut(BaseModel):

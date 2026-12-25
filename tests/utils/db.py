@@ -1,6 +1,8 @@
 """Direct database access for verification and cleanup. Every query is attached to Allure."""
 
 import json
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import allure
@@ -47,6 +49,20 @@ class Database:
         rows = self.fetch_all(sql, params)
         assert len(rows) == 1, f"expected exactly one row, got {len(rows)}"
         return next(iter(rows[0].values()))
+
+    @contextmanager
+    def holding(self, sql: str, params: Params = ()) -> Iterator[Callable[[], bool]]:
+        """Run one statement and keep its transaction open for the block, then commit it
+        (roll back if the block fails). Yields a probe: is another session waiting on it?"""
+        check_write(self._target_env, "SQL statement")
+        waiting = (
+            "SELECT count(*) FROM pg_locks "
+            "WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+        )
+        allure.attach(sql.strip(), name="held sql", attachment_type=allure.attachment_type.TEXT)
+        with psycopg.connect(self._dsn) as conn:
+            conn.execute(sql, params)
+            yield lambda: conn.execute(waiting).fetchall()[0][0] > 0
 
     def execute(self, sql: str, params: Params = ()) -> None:
         check_write(self._target_env, "SQL statement")

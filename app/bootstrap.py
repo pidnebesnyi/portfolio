@@ -22,7 +22,7 @@ def ensure_admin(attempts: int = 10, delay_s: float = 1.0) -> None:
     """
     settings = get_settings()
     values = {
-        "email": settings.admin_email,
+        "email": settings.admin_email.lower(),  # logins are looked up in lower case
         "password_hash": hash_password(settings.admin_password),
         "role": "admin",
         "merchant_id": None,
