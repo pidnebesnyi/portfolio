@@ -85,8 +85,8 @@ Depth beyond the happy path, by design:
 - **Page health.** Every browser test, including the browser Gherkin scenario, fails at teardown if
   its page received an HTTP error (status 400 or more) the test did not allow with
   `allow_http_errors(..., reason=...)`. A missing image, script or failed `fetch` is caught even
-  when the assertions on the page pass; the stubbed 500 and 503 in the refresh tests are the only
-  allowed errors.
+  when the assertions on the page pass; the only allowed errors are the stubbed 500 and 503 answers of
+  the status endpoint, in the refresh tests and in the check of the refresh error's style.
   The same hook checks the web font: the file the page downloads must be byte for byte the pinned
   Inter woff2 (SHA-256), and no other font file may load; one UI test asserts it explicitly.
 
@@ -181,7 +181,7 @@ subject only because it has one small `fetch` call to exercise.
 
 ## Data strategy
 
-- All data is created through the admin API, never by SQL inserts or by clicking in the UI. A test
+- All data is created through the API, never by SQL inserts or by clicking in the UI. A test
   then uses the same path a real client uses, so a broken endpoint fails loudly instead of
   silently preparing wrong data.
 - Every test gets its own merchant with a unique name and a random password, created in a

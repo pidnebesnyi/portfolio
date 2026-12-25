@@ -150,7 +150,7 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - Each test creates its own merchant through the API and deletes it at teardown, so tests run in
   parallel (`pytest-xdist`) without ordering rules.
 - API clients are typed, and responses are parsed into Pydantic models.
-- Every response the suite receives is also checked against the service's own OpenAPI document
+- Every response the API clients receive is also checked against the service's own OpenAPI document
   (`tests/utils/openapi.py`, jsonschema): an undocumented status code, a missing or undocumented
   field, or a wrong type fails the test that saw it. The Pydantic models say what the tests need;
   this check says whether the API documentation tells the truth.
@@ -192,7 +192,7 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - Every browser test also watches the HTTP responses its page receives: a broken image, script or
   `fetch` call behind a page that otherwise looks fine fails the test at teardown, with the method,
   URL, status and resource type of each response attached. The few tests that cause an error on
-  purpose (a stubbed 500) say so with `@pytest.mark.allow_http_errors(url=..., status=...,
+  purpose (a stubbed 500 or 503) say so with `@pytest.mark.allow_http_errors(url=..., status=...,
   reason=...)`; the reason is required (`tests/utils/page_health.py`).
   The same listener fingerprints the web font the app serves (Inter, one woff2 under
   `/static/fonts`): a swapped, truncated or wrongly cached font file, or any other font file, fails
@@ -200,7 +200,8 @@ docker compose run --rm tests pytest -q tests/ui --video=off --tracing=off   # c
 - Computed-style checks are soft (`tests/utils/soft_checks.py`): a mismatch is recorded with its element, property, expected and actual value and a screenshot of the outlined element, the test goes on, and `verify()` fails it once with every mismatch listed. A test that records mismatches and never verifies fails at teardown.
 - Each wait for a log line or event is one Allure step, `Wait until ...`, with every polling attempt listed in a "Polling attempts" attachment, so a timeout shows what was seen at each try (`tests/utils/waiting.py`).
 - A failed test keeps evidence in Allure: last request and response, last SQL, and for UI tests a
-  screenshot, trace and video. Credentials are masked.
+  screenshot, trace and video (a test that types credentials keeps only the screenshot).
+  Credentials are masked.
 - UI tests get their data from the API and verify only what the UI shows.
 
 ## How this was built
