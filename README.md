@@ -121,8 +121,9 @@ VM, 2026-10-20. The time is pytest's own total; each row is the median of three 
   xdist spreads them across workers.
 - Keeping trace and video for failed UI tests costs about 1.8 s per serial UI run (9.4 s against
   7.6 s with both off), roughly 20 % of UI time. It stays on: a failure without evidence costs more.
-- In CI (GitHub-hosted runner, `-n auto`) the nightly full suite takes 21.6 s, the PR `api` job
-  (139 tests) 6.6 s and `ui-smoke` (6 tests) 4.9 s.
+- In CI (GitHub-hosted runner, pytest's own time, runs of 9 to 24 December 2026) the nightly full
+  suite (514 tests, `-n auto`) takes about 29 s (23 to 30 s), the PR `api` job (443 tests,
+  `-n auto`) about 9 s and `ui-smoke` (6 tests, `-n 2`) 4 to 5 s.
 
 Reproduce:
 

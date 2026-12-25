@@ -1,7 +1,7 @@
 [project]
 name = "test-automation-lab"
 version = "0.1.0"
-description = "QA automation portfolio: one pytest framework for API, SQL, browser, queue, log and load testing, with CI and reports."
+description = "QA automation portfolio: one pytest framework for API, SQL, browser, queue and log testing, plus a Locust load test, with CI and reports."
 requires-python = ">=3.12"
 
 [tool.ruff]
@@ -41,8 +41,8 @@ addopts = """--strict-markers --strict-config -ra --alluredir=allure-results
   --output=test-results"""
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 markers = [
-    "smoke: critical-path checks, run first on every PR (target < 1 min)",
-    "regression: full functional coverage, run on every PR",
+    "smoke: critical-path checks, run on every PR (target < 1 min)",
+    "regression: full functional coverage; all run nightly, and all but the browser ones on every PR",
     "flaky(reruns=N): the only way a test is retried; each use needs a written reason",
     "area(name): product area, shown as the Allure feature",
     "requirement(id): requirement the test covers, a GitHub issue listed in tests/requirements.py",
