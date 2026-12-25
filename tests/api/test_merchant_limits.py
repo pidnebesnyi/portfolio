@@ -9,6 +9,7 @@ import pytest
 
 from tests.clients.auth_api import AuthApi
 from tests.clients.merchants_api import MerchantsApi
+from tests.config import Settings
 from tests.utils.allure_links import area, requirement
 
 pytestmark = area("Merchants (admin)")
@@ -61,6 +62,11 @@ def test_merchant_at_the_limits_can_log_in(
         pytest.param("n", "has space@lab.test", "long-enough-pw", id="email-with-space"),
         pytest.param("n", "two@@lab.test", "long-enough-pw", id="email-with-two-at-signs"),
         pytest.param("n", "@lab.test", "long-enough-pw", id="email-without-local-part"),
+        pytest.param(
+            "n", "İ" * 200 + "@lab.test", "long-enough-pw", id="email-too-long-in-lower-case"
+        ),
+        pytest.param("   ", "{email}", "long-enough-pw", id="name-blank"),
+        pytest.param("n", "{email}", "я" * 37, id="password-74-bytes"),
     ],
 )
 @allure.title("Merchant input past its limits is rejected: {param_id}")
@@ -72,6 +78,56 @@ def test_merchant_input_past_its_limits_is_rejected(
         cleanup.append(response.expect(201).id)
 
     response.expect_error(422, "validation_error")
+
+
+@pytest.mark.regression
+@requirement("AUTH-LOGIN")
+@allure.title("A longer password with the same first 72 bytes does not open the account")
+def test_password_is_not_cut_at_72_bytes(
+    admin_api: MerchantsApi, auth_api: AuthApi, cleanup: list[UUID]
+) -> None:
+    email, password = _unique_email(), "я" * 36  # 36 characters, 72 bytes
+    cleanup.append(admin_api.create("n", email, password).expect(201).id)
+
+    auth_api.login(email, password).expect(200)
+    auth_api.login(email, password + "x").expect_error(401, "invalid_credentials")
+
+
+@pytest.mark.regression
+@requirement("MERCH-CREATE")
+@allure.title("An email is the same account in any letter case")
+def test_email_is_not_case_sensitive(
+    admin_api: MerchantsApi, auth_api: AuthApi, cleanup: list[UUID]
+) -> None:
+    email, password = _unique_email(), secrets.token_urlsafe(12)
+    merchant = admin_api.create("n", email.upper(), password).expect(201)
+    cleanup.append(merchant.id)
+
+    assert merchant.email == email
+    auth_api.login(email.title(), password).expect(200)
+    second = admin_api.create("n", email, password)
+    if second.status_code == 201:
+        cleanup.append(second.expect(201).id)
+    second.expect_error(409, "email_taken")
+
+
+@pytest.mark.regression
+@requirement("AUTH-LOGIN")
+@allure.title("The admin can log in with the email in another letter case")
+def test_admin_email_is_not_case_sensitive(auth_api: AuthApi, settings: Settings) -> None:
+    step_one = auth_api.login(settings.admin_email.upper(), settings.admin_password).expect(200)
+
+    assert step_one.mfa_required is True
+
+
+@pytest.mark.regression
+@requirement("MERCH-CREATE")
+@allure.title("A name with spaces around it is stored as sent")
+def test_name_is_not_stripped(admin_api: MerchantsApi, cleanup: list[UUID]) -> None:
+    merchant = admin_api.create(" x ", _unique_email(), secrets.token_urlsafe(12)).expect(201)
+    cleanup.append(merchant.id)
+
+    assert merchant.name == " x "
 
 
 @pytest.mark.regression
