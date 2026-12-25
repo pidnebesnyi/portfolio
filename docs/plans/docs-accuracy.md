@@ -13,7 +13,7 @@ Every statement about requirements, CI, commands and markers is true for the cod
 
 ## Assumptions and open questions
 
-- Test counts are left as they are; they are updated once, after the other fix branches.
+- Test counts are updated last, after the other fix branches are merged.
 
 ## Acceptance criteria
 
@@ -29,7 +29,7 @@ Every statement about requirements, CI, commands and markers is true for the cod
 
 ## Out of scope
 
-- Test counts, the landing page, the text of the requirement issues on GitHub.
+- The landing page, the text of the requirement issues on GitHub.
 
 ## Risks
 
