@@ -55,7 +55,7 @@ FIELD_ERRORS = {
     ),
     "currency": "Currency must be one of " + ", ".join(c.value for c in Currency),
     "description": "Description must be at most 255 characters",
-    "card_token": "Card token must be 1 to 64 characters",
+    "card_token": "Card token must be 1 to 64 characters, not only spaces",
 }
 
 
