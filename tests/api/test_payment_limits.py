@@ -53,6 +53,7 @@ def test_text_fields_at_their_limit_are_accepted(api: PaymentsApi, field: str, v
         ("description", "d" * 256),
         ("card_token", "t" * 65),
         ("card_token", ""),
+        ("card_token", "   "),
         ("description", "nul\x00inside"),
         ("currency", "uah"),
         ("currency", ""),
@@ -61,6 +62,7 @@ def test_text_fields_at_their_limit_are_accepted(api: PaymentsApi, field: str, v
         "description-256",
         "card-token-65",
         "card-token-empty",
+        "card-token-blank",
         "description-with-nul",
         "currency-lowercase",
         "currency-empty",
@@ -104,4 +106,6 @@ def test_idempotency_key_length_edge(api: PaymentsApi, length: int) -> None:
     if length == 255:
         response.expect(201)
     else:
-        response.expect_error(400, "idempotency_key_required")
+        error = response.expect_error(400, "idempotency_key_too_long")
+        assert error.message is not None
+        assert "255" in error.message

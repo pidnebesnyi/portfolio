@@ -144,11 +144,8 @@ def _user_by_email(db: Session, email: str) -> User | None:
     if "\x00" in email:  # Postgres text cannot hold NUL, so nobody has such an email
         return None
 
-    def find(address: str) -> User | None:
-        return db.scalar(select(User).where(User.email == address))
-
-    # Stored emails are lower case; the exact match first keeps any other stored spelling usable.
-    return find(email) or find(email.lower())
+    # Emails are stored in lower case, and the API looks them up the same way.
+    return db.scalar(select(User).where(User.email == email.lower()))
 
 
 # --- login / 2fa -----------------------------------------------------------------------------

@@ -18,7 +18,7 @@ a narrow screen.
 
 - The double refund is closed without a schema change: the form carries the refunded amount it was
   rendered with, checked under the payment's row lock.
-- The login form also tries the email in lower case: the other branch stores emails that way.
+- The login form looks the email up in lower case, as the API does since #74.
 - The new-payment form is re-rendered with status 200 and the typed values after a validation error.
 
 ## Acceptance criteria
