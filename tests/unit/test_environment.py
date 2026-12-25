@@ -1,7 +1,12 @@
 """The environment guardrails: which requests and tests are allowed per TARGET_ENV."""
 
+from collections.abc import Callable
+from types import SimpleNamespace
+from typing import Any
+
 import allure
 import httpx
+import psycopg
 import pytest
 from pydantic import ValidationError
 
@@ -12,6 +17,7 @@ from tests.utils.environment import (
     ENVIRONMENTS,
     ReadOnlyEnvironmentError,
     check_request,
+    guard_browser,
     is_destructive,
     is_read_only,
 )
@@ -46,7 +52,17 @@ def test_read_only_environment_refuses_writes(env: str, method: str) -> None:
 
 @pytest.mark.regression
 @pytest.mark.parametrize("env", READ_ONLY)
-@pytest.mark.parametrize("path", ["/auth/login", "/auth/2fa", "/auth/login/", "/auth/2fa?x=1"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/auth/login",
+        "/auth/2fa",
+        "/auth/login/",
+        "/auth/2fa?x=1",
+        "http://app:8000/ui/login",
+        "http://app:8000/ui/2fa",
+    ],
+)
 @allure.title("A read-only environment accepts the login POST {path} on {env}")
 def test_read_only_environment_accepts_the_login_endpoints(env: str, path: str) -> None:
     check_request(env, "POST", path)
@@ -96,6 +112,106 @@ def test_database_refuses_a_write_before_connecting() -> None:
     # The DSN is unusable on purpose: a refusal must come before any connection attempt.
     with pytest.raises(ReadOnlyEnvironmentError, match="SQL statement"):
         Database("postgresql://nobody@invalid.test/none", "staging").execute("DELETE FROM payments")
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize(
+    ("env", "options"),
+    [("production", "-c default_transaction_read_only=on"), ("ci", None)],
+)
+@allure.title("A query on {env} connects with these options: {options}")
+def test_queries_on_a_read_only_environment_cannot_write(
+    monkeypatch: pytest.MonkeyPatch, env: str, options: str | None
+) -> None:
+    seen: dict[str, Any] = {}
+
+    def connect(dsn: str, **kwargs: Any) -> None:
+        seen.update(kwargs)
+        raise ConnectionError("no database in a unit test")
+
+    monkeypatch.setattr(psycopg, "connect", connect)
+
+    with pytest.raises(ConnectionError):
+        Database("postgresql://db/payments", env).fetch_all("SELECT 1")
+
+    assert seen.get("options") == options
+
+
+class _FakeRoute:
+    def __init__(self, method: str, url: str) -> None:
+        self.request = SimpleNamespace(method=method, url=url)
+        self.sent: bool | None = None
+
+    def fallback(self) -> None:
+        self.sent = True
+
+    def abort(self) -> None:
+        self.sent = False
+
+
+class _FakeContext:
+    """The parts of a Playwright BrowserContext the guard touches."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.request = SimpleNamespace(
+            **{name: self._send(name) for name in ("get", "post", "put", "patch", "delete")},
+            fetch=self._send("fetch"),
+        )
+
+    def _send(self, name: str) -> Callable[..., None]:
+        return lambda url, **kwargs: self.calls.append(f"{name} {url}")
+
+    def route(self, pattern: str, handler: Callable[[_FakeRoute], None]) -> None:
+        self.handler = handler
+
+
+@pytest.mark.regression
+@allure.title("On a read-only environment the browser sends reads and the login forms only")
+def test_browser_guard_stops_a_form_write() -> None:
+    context = _FakeContext()
+    refused = guard_browser(context, "staging")
+    routes = [
+        _FakeRoute("GET", "http://app:8000/ui/payments"),
+        _FakeRoute("POST", "http://app:8000/ui/login"),
+        _FakeRoute("POST", "http://app:8000/ui/payments/new"),
+    ]
+
+    for route in routes:
+        context.handler(route)
+
+    assert [route.sent for route in routes] == [True, True, False]
+    assert len(refused) == 1
+    assert "POST /ui/payments/new" in refused[0]
+
+
+@pytest.mark.regression
+@allure.title("On a read-only environment page.request refuses a write before sending it")
+def test_browser_guard_stops_an_api_request_write() -> None:
+    context = _FakeContext()
+    guard_browser(context, "staging")
+
+    context.request.get("/ui/payments")
+    context.request.post("/ui/login")
+    for write in (context.request.post, context.request.delete):
+        with pytest.raises(ReadOnlyEnvironmentError):
+            write("/ui/payments/new")
+    with pytest.raises(ReadOnlyEnvironmentError):
+        context.request.fetch("/ui/payments/new", method="PUT")
+
+    assert context.calls == ["get /ui/payments", "post /ui/login"]
+
+
+@pytest.mark.regression
+@allure.title("A writable environment leaves the browser untouched")
+def test_browser_guard_does_nothing_on_a_writable_environment() -> None:
+    context = _FakeContext()
+    send = context.request.post
+
+    guard_browser(context, "ci")
+
+    assert context.request.post is send
+    assert not hasattr(context, "handler")
 
 
 @pytest.mark.regression
