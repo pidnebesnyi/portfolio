@@ -11,12 +11,15 @@
   <dt>Description</dt><dd data-testid="payment-description">{{ payment.description }}</dd>
 </dl>
 <div class="flash flash-error" role="alert" data-testid="refresh-error" hidden>Could not refresh the status</div>
+<p role="status" data-testid="status-changed" hidden>The status has changed. <a href="/ui/payments/{{ payment.id }}">Reload the page</a> to see the current actions.</p>
 {% if refundable %}
 <form method="post" action="/ui/payments/{{ payment.id }}/refund" data-testid="refund-form">
   <input type="hidden" name="refunded_amount" value="{{ payment.refunded_amount }}">
   <label>Refund amount (minor units, up to {{ remaining }}) <input name="amount" required inputmode="numeric" data-testid="refund-amount"></label>
   <button type="submit" data-testid="refund-submit">Refund</button>
 </form>
+{% elif payment.status == "refunded" %}
+<p data-testid="refund-unavailable">This payment is fully refunded.</p>
 {% else %}
 <p data-testid="refund-unavailable">Refunds are available for captured payments only.</p>
 {% endif %}
@@ -25,6 +28,7 @@
     const button = document.querySelector('[data-testid="refresh-status"]');
     const statusText = document.querySelector('[data-testid="payment-status"]');
     const failure = document.querySelector('[data-testid="refresh-error"]');
+    const changed = document.querySelector('[data-testid="status-changed"]');
     button.addEventListener("click", async () => {
       failure.hidden = true;
       button.disabled = true;
@@ -32,7 +36,10 @@
       try {
         const response = await fetch("/ui/payments/{{ payment.id }}/status");
         if (!response.ok) throw new Error("HTTP " + response.status);
-        statusText.textContent = (await response.json()).status;
+        const status = (await response.json()).status;
+        statusText.textContent = status;
+        // The refund form below was rendered for the old status.
+        changed.hidden = status === "{{ payment.status }}";
       } catch (e) {
         failure.hidden = false;
       } finally {
