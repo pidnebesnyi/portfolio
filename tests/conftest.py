@@ -30,7 +30,7 @@ from tests.factories.merchant_factory import MerchantAccount, MerchantFactory
 from tests.factories.payment_factory import PaymentFactory
 from tests.requirements import REQUIREMENTS
 from tests.ui import design_tokens
-from tests.utils import api_coverage, evidence
+from tests.utils import api_coverage, evidence, redaction
 from tests.utils.aaa import set_test_body_running, start_test
 from tests.utils.allure_evidence import (
     append_run_metadata,
@@ -57,6 +57,9 @@ TIER_MARKERS = {"smoke", "regression"}
 FAILED = pytest.StashKey[bool]()
 TARGET_ENV = pytest.StashKey[str]()
 FONTS = pytest.StashKey[FontRecorder]()
+
+# On import: allure-pytest creates its file logger later, in pytest_configure.
+redaction.mask_allure_writes()
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -174,11 +177,21 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, None]:
         set_test_body_running(False)
 
 
+def _redact_report(report: pytest.TestReport) -> None:
+    """The traceback and captured output pytest prints, without credentials. A clean report is
+    left as pytest built it; a redacted traceback becomes plain text."""
+    text = report.longreprtext
+    if (clean := redaction.redact(text)) != text:
+        report.longrepr = clean
+    report.sections = [(name, redaction.redact(content)) for name, content in report.sections]
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item) -> Generator[None, object, None]:
     """Attach evidence to failed tests. Browser files only exist once the fixtures that record
     them have been torn down, so the attaching happens in the teardown report."""
     report = (yield).get_result()
+    _redact_report(report)
     if report.when in ("setup", "call") and report.failed:
         item.stash[FAILED] = True
     elif report.when == "teardown" and (item.stash.get(FAILED, False) or report.failed):

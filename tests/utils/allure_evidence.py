@@ -17,7 +17,7 @@ import pytest
 from playwright.sync_api import Page
 
 from tests.config import Settings
-from tests.utils import evidence
+from tests.utils import evidence, redaction
 
 CATEGORIES = Path(__file__).resolve().parent.parent / "allure" / "categories.json"
 
@@ -87,6 +87,10 @@ def attach_failure_evidence(item: pytest.Item) -> None:
     output_dir = item.funcargs.get("output_path")  # only tests that use the `page` fixture
     if not output_dir:
         return
+    # The trace of a logged-in page holds the session token; redacted in place, so the copy left
+    # in test-results (a CI artifact) is clean too.
+    for trace in Path(str(output_dir)).glob("*.zip"):
+        redaction.redact_zip(trace)
     sensitive = item.get_closest_marker("sensitive") is not None
     for file_name, (label, kind, extension) in _BROWSER_ARTIFACTS.items():
         path = Path(str(output_dir)) / file_name
