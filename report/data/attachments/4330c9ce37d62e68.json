@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 7,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 16:49:35 GMT",
+    "server": "uvicorn",
+    "content-length": "172",
+    "content-type": "application/json",
+    "x-request-id": "aca846bd48c2485380b3bbe83aff0567"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_too_long",
+        "loc": [
+          "body",
+          "description"
+        ],
+        "msg": "String should have at most 255 characters"
+      }
+    ]
+  }
+}

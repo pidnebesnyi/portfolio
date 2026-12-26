@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 5,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 16:49:37 GMT",
+    "server": "uvicorn",
+    "content-length": "150",
+    "content-type": "application/json",
+    "x-request-id": "eb7b9bbeb39a4ab5b6818cc3e571fe1b"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "int_type",
+        "loc": [
+          "body",
+          "amount"
+        ],
+        "msg": "Input should be a valid integer"
+      }
+    ]
+  }
+}
