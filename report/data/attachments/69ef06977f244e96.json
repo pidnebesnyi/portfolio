@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 4,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 08:57:18 GMT",
+    "server": "uvicorn",
+    "content-length": "223",
+    "content-type": "application/json",
+    "x-request-id": "c82162761c1e4f8fa3c31bc19698901b"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "enum",
+        "loc": [
+          "query",
+          "status"
+        ],
+        "msg": "Input should be 'created', 'authorized', 'captured', 'partially_refunded', 'refunded', 'voided' or 'failed'"
+      }
+    ]
+  }
+}

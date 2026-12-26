@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 7,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 08:57:17 GMT",
+    "server": "uvicorn",
+    "content-length": "191",
+    "content-type": "application/json",
+    "x-request-id": "a3101944eb914bcca0dc6e3e68b6971e"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "int_parsing",
+        "loc": [
+          "query",
+          "limit"
+        ],
+        "msg": "Input should be a valid integer, unable to parse string as an integer"
+      }
+    ]
+  }
+}

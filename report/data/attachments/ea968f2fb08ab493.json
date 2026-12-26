@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 6,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 08:57:18 GMT",
+    "server": "uvicorn",
+    "content-length": "172",
+    "content-type": "application/json",
+    "x-request-id": "774d8011070a40f8b828eeec599fb40d"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "greater_than_equal",
+        "loc": [
+          "query",
+          "offset"
+        ],
+        "msg": "Input should be greater than or equal to 0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 2,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 08:57:17 GMT",
+    "server": "uvicorn",
+    "content-length": "168",
+    "content-type": "application/json",
+    "x-request-id": "4df4eb4f82784f099ad3b4d760afb977"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_too_short",
+        "loc": [
+          "body",
+          "password"
+        ],
+        "msg": "String should have at least 1 character"
+      }
+    ]
+  }
+}

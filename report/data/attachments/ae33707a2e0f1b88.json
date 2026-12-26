@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 2,
+  "headers": {
+    "date": "Sat, 26 Dec 2026 08:57:15 GMT",
+    "server": "uvicorn",
+    "content-length": "183",
+    "content-type": "application/json",
+    "x-request-id": "54da445a51464ebc942929cf65ab265b"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "value_error",
+        "loc": [
+          "body",
+          "email"
+        ],
+        "msg": "Value error, Email is longer than 255 characters in lower case"
+      }
+    ]
+  }
+}
