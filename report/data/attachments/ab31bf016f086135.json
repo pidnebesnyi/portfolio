@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 4,
+  "headers": {
+    "date": "Sun, 27 Dec 2026 09:17:44 GMT",
+    "server": "uvicorn",
+    "content-length": "131",
+    "content-type": "application/json",
+    "x-request-id": "bef20d3641824b3e8f1df7cc68f3fb14"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "email"
+        ],
+        "msg": "Field required"
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 4,
+  "headers": {
+    "date": "Sun, 27 Dec 2026 09:17:42 GMT",
+    "server": "uvicorn",
+    "content-length": "182",
+    "content-type": "application/json",
+    "x-request-id": "f871e543816145f2a0158fe87f2a0a74"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_pattern_mismatch",
+        "loc": [
+          "body",
+          "email"
+        ],
+        "msg": "String should match pattern '^[^@\\s]+@[^@\\s]+$'"
+      }
+    ]
+  }
+}

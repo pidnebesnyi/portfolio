@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 3,
+  "headers": {
+    "date": "Sun, 27 Dec 2026 09:17:42 GMT",
+    "server": "uvicorn",
+    "content-length": "169",
+    "content-type": "application/json",
+    "x-request-id": "5a1ed0a41d734554b5f96917c8a51044"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "value_error",
+        "loc": [
+          "body",
+          "password"
+        ],
+        "msg": "Value error, Password is longer than 72 bytes"
+      }
+    ]
+  }
+}
