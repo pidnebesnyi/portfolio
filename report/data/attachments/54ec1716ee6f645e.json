@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 9,
+  "headers": {
+    "date": "Mon, 28 Dec 2026 10:12:59 GMT",
+    "server": "uvicorn",
+    "content-length": "154",
+    "content-type": "application/json",
+    "x-request-id": "82bc2efbf894431b94dc5e7b3940830a"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "enum",
+        "loc": [
+          "body",
+          "currency"
+        ],
+        "msg": "Input should be 'UAH', 'USD' or 'EUR'"
+      }
+    ]
+  }
+}
