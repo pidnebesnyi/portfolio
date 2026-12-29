@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 7,
+  "headers": {
+    "date": "Tue, 29 Dec 2026 09:55:11 GMT",
+    "server": "uvicorn",
+    "content-length": "190",
+    "content-type": "application/json",
+    "x-request-id": "a12152e0ae1146298ab1481ff8707395"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "uuid_parsing",
+        "loc": [
+          "path",
+          "payment_id"
+        ],
+        "msg": "Input should be a valid UUID, invalid character: found `n` at 0"
+      }
+    ]
+  }
+}

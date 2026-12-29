@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 10,
+  "headers": {
+    "date": "Tue, 29 Dec 2026 09:55:11 GMT",
+    "server": "uvicorn",
+    "content-length": "168",
+    "content-type": "application/json",
+    "x-request-id": "7cb84b92ebde479ba0e461999fe9f359"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "value_error",
+        "loc": [
+          "body",
+          "description"
+        ],
+        "msg": "Value error, NUL character is not allowed"
+      }
+    ]
+  }
+}

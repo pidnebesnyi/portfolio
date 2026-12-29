@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 2,
+  "headers": {
+    "date": "Tue, 29 Dec 2026 09:55:11 GMT",
+    "server": "uvicorn",
+    "content-length": "199",
+    "content-type": "application/json",
+    "x-request-id": "d92f0c8b15b046b38bc0abc4433df91c"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_unicode",
+        "loc": [
+          "body",
+          "code"
+        ],
+        "msg": "Input should be a valid string, unable to parse raw data as a unicode string"
+      }
+    ]
+  }
+}
