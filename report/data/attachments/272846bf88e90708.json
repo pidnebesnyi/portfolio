@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 6,
+  "headers": {
+    "date": "Fri, 01 Jan 2027 10:05:19 GMT",
+    "server": "uvicorn",
+    "content-length": "173",
+    "content-type": "application/json",
+    "x-request-id": "962d68f55505405ea5d04210600caccc"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "less_than_equal",
+        "loc": [
+          "body",
+          "amount"
+        ],
+        "msg": "Input should be less than or equal to 100000000"
+      }
+    ]
+  }
+}
