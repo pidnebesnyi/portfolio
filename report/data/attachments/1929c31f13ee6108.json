@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 3,
+  "headers": {
+    "date": "Sat, 02 Jan 2027 09:30:37 GMT",
+    "server": "uvicorn",
+    "content-length": "151",
+    "content-type": "application/json",
+    "x-request-id": "e19a1571338046b386ebd657c9fc5732"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_type",
+        "loc": [
+          "body",
+          "email"
+        ],
+        "msg": "Input should be a valid string"
+      }
+    ]
+  }
+}

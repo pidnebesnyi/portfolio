@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 6,
+  "headers": {
+    "date": "Sat, 02 Jan 2027 09:30:35 GMT",
+    "server": "uvicorn",
+    "content-length": "169",
+    "content-type": "application/json",
+    "x-request-id": "0b0cac9cb4614b84a7c4149f856ca60b"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "string_too_short",
+        "loc": [
+          "body",
+          "password"
+        ],
+        "msg": "String should have at least 8 characters"
+      }
+    ]
+  }
+}

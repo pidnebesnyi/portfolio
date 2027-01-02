@@ -1,0 +1,19 @@
+{
+  "status": 201,
+  "elapsed_ms": 33,
+  "headers": {
+    "date": "Sat, 02 Jan 2027 09:30:42 GMT",
+    "server": "uvicorn",
+    "content-length": "213",
+    "content-type": "application/json",
+    "x-request-id": "3e3ff6dc4e5e4803a8071a11c9fcafd3"
+  },
+  "body": {
+    "id": "23db18f1-8eaf-4009-aeae-75d0623393d1",
+    "payment_id": "7072ea2a-b16d-4f0f-baf1-c8d21098f607",
+    "amount": 300,
+    "payment_status": "partially_refunded",
+    "refunded_amount": 300,
+    "created_at": "2027-01-02T09:30:43.069395Z"
+  }
+}

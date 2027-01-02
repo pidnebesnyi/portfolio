@@ -1,0 +1,25 @@
+{
+  "status": 422,
+  "elapsed_ms": 4,
+  "headers": {
+    "date": "Sat, 02 Jan 2027 09:30:35 GMT",
+    "server": "uvicorn",
+    "content-length": "150",
+    "content-type": "application/json",
+    "x-request-id": "7186f287130c4dd593d3251626b25f7a"
+  },
+  "body": {
+    "code": "validation_error",
+    "message": "Invalid request",
+    "errors": [
+      {
+        "type": "value_error",
+        "loc": [
+          "body",
+          "name"
+        ],
+        "msg": "Value error, Must not be blank"
+      }
+    ]
+  }
+}

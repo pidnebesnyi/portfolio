@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "elapsed_ms": 19,
+  "headers": {
+    "date": "Sat, 02 Jan 2027 09:30:35 GMT",
+    "server": "uvicorn",
+    "content-length": "100",
+    "content-type": "application/json",
+    "x-request-id": "1d41640a615a461f8b6a47a02328d706"
+  },
+  "body": {
+    "code": "idempotency_key_too_long",
+    "message": "Idempotency-Key header is longer than 255 characters"
+  }
+}
